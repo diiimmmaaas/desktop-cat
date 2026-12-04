@@ -65,9 +65,10 @@ jobs:
 
           New-ItemProperty -Path $run -Name $name -Value "`"$exe`"" -PropertyType String -Force | Out-Null
           Start-Process $exe
-          Start-Sleep 5
+          function Approved { (Get-ItemProperty $approved -Name $name -ErrorAction SilentlyContinue).$name }
+          for ($i = 0; $i -lt 30 -and -not (Approved); $i++) { Start-Sleep 1 }
           if (-not (Get-Process desktop_cat -ErrorAction SilentlyContinue)) { throw 'app did not start before uninstall' }
-          if (-not (Get-Item $approved -ErrorAction SilentlyContinue).GetValue($name)) { throw 'app did not refresh autostart' }
+          if (-not (Approved)) { throw 'app did not refresh autostart' }
 
           $p = Start-Process (Join-Path $dir 'unins000.exe') -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "uninstall exit code $($p.ExitCode)" }
@@ -75,7 +76,7 @@ jobs:
           if (Test-Path $dir) { Get-ChildItem $dir -Recurse | Select-Object -ExpandProperty FullName; throw 'install dir left after uninstall' }
           if (Get-Process desktop_cat -ErrorAction SilentlyContinue) { throw 'app still running after uninstall' }
           if ((Get-Item $run).GetValue($name)) { throw 'autostart value left after uninstall' }
-          if ((Get-Item $approved -ErrorAction SilentlyContinue).GetValue($name)) { throw 'startup approval left after uninstall' }
+          if (Approved) { throw 'startup approval left after uninstall' }
           Write-Host 'installer smoke test passed'
 
       - uses: actions/upload-artifact@v5

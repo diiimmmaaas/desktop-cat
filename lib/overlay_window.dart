@@ -1,5 +1,7 @@
+import 'dart:ffi' as ffi;
 import 'dart:io';
-import 'dart:ui';
+
+import 'package:flutter/services.dart';
 
 import 'package:nativeapi/nativeapi.dart' as native;
 import 'package:window_manager/window_manager.dart';
@@ -10,8 +12,8 @@ class OverlayWindow {
   final Window _window;
   bool? _interactive;
 
-  static OverlayWindow? attach() {
-    final window = WindowManager.instance.getCurrent();
+  static Future<OverlayWindow?> attach() async {
+    final window = Platform.isWindows ? await _windowsOverlay() : WindowManager.instance.getCurrent();
     if (window == null) return null;
     window
       ..setFrameless(true)
@@ -26,6 +28,12 @@ class OverlayWindow {
     final display = native.DisplayManager.instance.getPrimary();
     if (display != null) window.bounds = display.workArea;
     return OverlayWindow._(window)..setInteractive(false);
+  }
+
+  static Future<Window?> _windowsOverlay() async {
+    final handle = await const MethodChannel('desktop_cat/windows').invokeMethod<int>('overlay');
+    if (handle == null || handle == 0) return null;
+    return Window.createWithNativeWindow(ffi.Pointer<ffi.Void>.fromAddress(handle));
   }
 
   bool get forwardsMouseMoves => _window.isMouseMoveForwardingEnabled;

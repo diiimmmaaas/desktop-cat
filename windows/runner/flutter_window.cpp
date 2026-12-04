@@ -39,6 +39,9 @@ bool FlutterWindow::OnCreate() {
                  result) {
         if (call.method_name() == "list") {
           result->Success(ListDesktopWindows(GetHandle()));
+        } else if (call.method_name() == "overlay") {
+          result->Success(flutter::EncodableValue(
+              reinterpret_cast<int64_t>(GetHandle())));
         } else {
           result->NotImplemented();
         }

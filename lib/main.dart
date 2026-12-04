@@ -17,7 +17,7 @@ import 'theme/theme_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final overlay = OverlayWindow.attach();
+  final overlay = await OverlayWindow.attach();
   final overlayBounds = overlay?.bounds;
   final hidden = ValueNotifier(false);
   hidden.addListener(() => overlay?.setVisible(!hidden.value));

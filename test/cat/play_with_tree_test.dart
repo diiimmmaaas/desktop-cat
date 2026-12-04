@@ -38,7 +38,7 @@ void main() {
     expect(gap, inInclusiveRange(area.width / 4, area.width / 2));
     expect(tree.rect(area).left, greaterThanOrEqualTo(100));
     expect(tree.rect(area).right, lessThanOrEqualTo(area.width - 100));
-    expect(cat.treeIn, inInclusiveRange(600, 1200));
+    expect(cat.treeIn, inInclusiveRange(180, 360));
     expect(cat.needsFastFrames, isTrue);
   });
 
@@ -57,7 +57,7 @@ void main() {
     cat.update(0.1, CatWorld(area: narrow, now: world.now, uptime: world.uptime));
     expect(cat.tree, isNull);
     expect(cat.activity, isNot(isA<PlayWithTree>()));
-    expect(cat.treeIn, inInclusiveRange(600, 1200));
+    expect(cat.treeIn, inInclusiveRange(180, 360));
   });
 
   test('in the normal theme there is never a tree', () {

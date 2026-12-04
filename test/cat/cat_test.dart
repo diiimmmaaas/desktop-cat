@@ -81,7 +81,8 @@ void main() {
   test('talk and hunt countdowns are in rest seconds', () {
     final cat = Cat(random: ScriptedRandom());
     expect(cat.talkIn, 375);
-    expect(cat.huntIn, 450);
+    expect(cat.huntIn, 120);
+    expect(cat.treeIn, 60);
   });
 
   test('pick up interrupts anything and drop falls to the floor', () {

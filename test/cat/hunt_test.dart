@@ -81,14 +81,14 @@ void main() {
     expect(cat.needsFastFrames, isTrue);
   });
 
-  test('hunt countdown restarts between 300 and 600 rest seconds', () {
+  test('hunt countdown restarts between 120 and 240 rest seconds', () {
     final low = Cat(random: ScriptedRandom(doubles: [0.0]), x: 200)..startActivity(Rest(0.05));
     low.huntIn = 0;
     low.update(0.1, world);
-    expect(low.huntIn, closeTo(300, 0.01));
+    expect(low.huntIn, closeTo(120, 0.01));
     final high = Cat(random: ScriptedRandom(doubles: [1.0]), x: 200)..startActivity(Rest(0.05));
     high.huntIn = 0;
     high.update(0.1, world);
-    expect(high.huntIn, closeTo(600, 0.01));
+    expect(high.huntIn, closeTo(240, 0.01));
   });
 }

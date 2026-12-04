@@ -52,10 +52,10 @@ class Cat {
   String? speech;
   double heartsFor = 0;
   double talkIn = 375;
-  double huntIn = 450;
+  double huntIn = 120;
   ToyMouse? mouse;
   ChristmasTree? tree;
-  double treeIn = 900;
+  double treeIn = 60;
   Duration? lastCareAt;
   int? ledgeId;
   double ledgeTimeLeft = 0;
@@ -249,13 +249,13 @@ class Cat {
   double _maxX(Size area) => max(catHalfWidth, area.width - catHalfWidth);
 
   Activity _hunt(Size area) {
-    huntIn = 300 + random.nextDouble() * 300;
+    huntIn = 120 + random.nextDouble() * 120;
     spawnMouse(area);
     return Hunt();
   }
 
   Activity? _treeTime(Size area) {
-    treeIn = 600 + random.nextDouble() * 600;
+    treeIn = 180 + random.nextDouble() * 180;
     final margin = 100 + ChristmasTree.size.width / 2;
     final low = margin;
     final high = area.width - margin;

@@ -50,6 +50,7 @@ To uninstall, quit the cat from the menu and move `Desktop Cat` from Application
 Click the cat icon in the menu bar (macOS) or the system tray (Windows), with either button:
 
 - **Hide cat / Show cat.** A hidden cat uses almost no CPU. After a restart the cat is always shown.
+- **New Year theme.** Santa hat, a tree to play with, snowfalls and New Year phrases. Until you click it, it turns itself on from 15 December to 14 January. A click is remembered until the next 15 December or 15 January, then the date decides again.
 - **Start at login.** Off by default. On macOS this needs macOS 13 or newer (greyed out on 12); turn it on from the copy in Applications.
 - **Quit.**
 
@@ -130,6 +131,7 @@ The code is under the [MIT License](LICENSE). The cat herself is not: the charac
 Значок котика в строке меню (macOS) или в трее (Windows), открывается любой кнопкой мыши:
 
 - **Спрятать кота / Показать кота.** Спрятанная кошечка почти не тратит CPU. После перезапуска она всегда видна.
+- **Новогодняя тема.** Колпак, ёлка, с которой можно поиграть, снегопады и новогодние фразы. Пока ты не щёлкал, тема сама включается с 15 декабря по 14 января. Щелчок запоминается до ближайшего 15 декабря или 15 января, дальше снова решает дата.
 - **Запускать при входе.** По умолчанию выключено. На macOS нужна версия 13 или новее (на 12 пункт серый); включай из копии в «Программах».
 - **Выйти.**
 

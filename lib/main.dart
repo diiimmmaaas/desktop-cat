@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -11,6 +12,8 @@ import 'desktop/window_watcher.dart';
 import 'input/cursor_tracker.dart';
 import 'overlay_window.dart';
 import 'sprites/sprite_library.dart';
+import 'theme/theme_controller.dart';
+import 'theme/theme_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,6 +23,9 @@ Future<void> main() async {
   final hidden = ValueNotifier(false);
   hidden.addListener(() => overlay?.setVisible(!hidden.value));
   final autostart = Autostart(NativeLoginItem())..refresh();
+  final themes = ThemeController(store: PrefsThemeStore(), clock: DateTime.now);
+  await themes.load();
+  Timer.periodic(const Duration(minutes: 1), (_) => themes.refresh());
   final iconAsset = Platform.isMacOS ? 'assets/tray/tray_mac.png' : 'assets/tray/tray_win.png';
   final icon = (await rootBundle.load(iconAsset)).buffer.asUint8List();
   TrayMenu? tray;
@@ -28,6 +34,8 @@ Future<void> main() async {
     template: Platform.isMacOS,
     autostart: autostart,
     hidden: hidden,
+    theme: themes.theme,
+    onToggleNewYear: themes.toggle,
     onQuit: () {
       tray?.dispose();
       exit(0);

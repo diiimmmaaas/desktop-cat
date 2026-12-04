@@ -5,6 +5,7 @@ import 'activities.dart';
 import 'cat_anim.dart';
 import 'cat_geometry.dart';
 import 'cat_world.dart';
+import 'christmas_tree.dart';
 import 'ledges.dart';
 import 'phrases.dart';
 import 'toy_mouse.dart';
@@ -52,6 +53,8 @@ class Cat {
   double talkIn = 375;
   double huntIn = 450;
   ToyMouse? mouse;
+  ChristmasTree? tree;
+  double treeIn = 900;
   Duration? lastCareAt;
   int? ledgeId;
   double ledgeTimeLeft = 0;
@@ -74,7 +77,17 @@ class Cat {
   bool get isDozing => activity is Doze;
 
   bool get needsFastFrames =>
-      _fastAnims.contains(anim) || fadingFrom != null || heartsFor > 0 || mouse != null || ledgeMovedFor > 0;
+      _fastAnims.contains(anim) ||
+      fadingFrom != null ||
+      heartsFor > 0 ||
+      mouse != null ||
+      ledgeMovedFor > 0 ||
+      _treeMoving;
+
+  bool get _treeMoving {
+    final t = tree;
+    return t != null && (t.fading || !t.bauble.still);
+  }
 
   WindowRate get windowRate {
     if (ledgeMovedFor > 0) return WindowRate.moving;
@@ -103,6 +116,12 @@ class Cat {
     if (activity is Rest) {
       talkIn -= step;
       huntIn -= step;
+      treeIn -= step;
+    }
+    final fir = tree;
+    if (fir != null) {
+      fir.update(step);
+      if (fir.isGone) tree = null;
     }
     final toy = mouse;
     if (toy != null) {
@@ -133,6 +152,9 @@ class Cat {
     final done = activity;
     if (done is Hunt && done.caught) return Talk(caughtLine, 3);
     if (done is Leap && done.missed) return Fall();
+    if (done is PlayWithTree && done.finished && theme.lines.isNotEmpty && random.nextDouble() < 0.5) {
+      return Talk(theme.lines[random.nextInt(theme.lines.length)], talkSeconds);
+    }
     final pending = pendingLeap;
     if (done is Stroll && pending != null && identical(done, _runUp)) {
       pendingLeap = null;
@@ -140,7 +162,11 @@ class Cat {
     }
     if (done is Rest) {
       if (talkIn <= 0) return _talk(world);
-      if (huntIn <= 0 && !onLedge) return _hunt(world.area);
+      if (huntIn <= 0 && !onLedge && tree == null) return _hunt(world.area);
+      if (theme.hasTree && treeIn <= 0 && !onLedge && mouse == null && tree == null) {
+        final play = _treeTime(world.area);
+        if (play != null) return play;
+      }
       if (random.nextDouble() < _dozeChance(world)) return Doze(60 + random.nextDouble() * 120);
       return onLedge ? _ledgeChoice(world) : _floorChoice(world);
     }
@@ -198,6 +224,30 @@ class Cat {
     huntIn = 300 + random.nextDouble() * 300;
     spawnMouse(area);
     return Hunt();
+  }
+
+  Activity? _treeTime(Size area) {
+    treeIn = 600 + random.nextDouble() * 600;
+    final margin = 100 + ChristmasTree.size.width / 2;
+    final low = margin;
+    final high = area.width - margin;
+    final spans = <(double, double)>[
+      for (final side in const [-1.0, 1.0]) ?_span(side, area, low, high),
+    ];
+    if (spans.isEmpty) return null;
+    final (from, to) = spans[spans.length == 1 ? 0 : random.nextInt(spans.length)];
+    tree = ChristmasTree(x: from + random.nextDouble() * (to - from));
+    return PlayWithTree();
+  }
+
+  (double, double)? _span(double side, Size area, double low, double high) {
+    final near = x + side * area.width / 4;
+    final far = x + side * area.width / 2;
+    final from = max(low, min(near, far));
+    final to = min(high, max(near, far));
+    if (to < from) return null;
+    if (from + ChristmasTree.hook.dx + ChristmasTree.standOffset < catHalfBody) return null;
+    return (from, to);
   }
 
   void spawnMouse(Size area) {

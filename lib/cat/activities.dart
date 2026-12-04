@@ -369,3 +369,82 @@ class Hunt extends Activity {
     cat.x += gap.sign * (gap.abs() < step ? gap.abs() : step);
   }
 }
+
+enum _PlayPhase { notice, walk, bat, pause }
+
+class PlayWithTree extends Activity {
+  static const noticeSeconds = 0.5;
+  static const pushFrame = 2;
+
+  _PlayPhase _phase = _PlayPhase.notice;
+  double _left = noticeSeconds;
+  int _batsLeft = 0;
+  bool _pushed = false;
+  bool finished = false;
+
+  @override
+  CatAnim get anim => CatAnim.idle;
+
+  @override
+  void start(Cat cat) {
+    super.start(cat);
+    _batsLeft = 2 + cat.random.nextInt(3);
+  }
+
+  @override
+  bool update(Cat cat, CatWorld world, double dt) {
+    final tree = cat.tree;
+    if (tree == null) return true;
+    switch (_phase) {
+      case _PlayPhase.notice:
+        if (tree.x != cat.x) cat.facing = tree.x > cat.x ? 1 : -1;
+        _left -= dt;
+        if (_left <= 0) {
+          _phase = _PlayPhase.walk;
+          cat.play(CatAnim.walk);
+        }
+      case _PlayPhase.walk:
+        final gap = tree.playX - cat.x;
+        final step = Stroll.speed * dt;
+        if (gap.abs() > step) {
+          cat.facing = gap.sign;
+          cat.x += gap.sign * step;
+          return false;
+        }
+        cat.x = tree.playX;
+        cat.facing = 1;
+        _bat(cat);
+      case _PlayPhase.bat:
+        if (!_pushed && cat.animTime >= pushFrame / CatAnim.attack.fps) {
+          _pushed = true;
+          tree.bauble.push(cat.facing);
+        }
+        if (cat.animTime < CatAnim.attack.duration) return false;
+        _batsLeft--;
+        if (_batsLeft <= 0) {
+          finished = true;
+          tree.leaveIn(30 + 30 * cat.random.nextDouble());
+          return true;
+        }
+        _phase = _PlayPhase.pause;
+        _left = 0.6 + 0.4 * cat.random.nextDouble();
+        cat.play(CatAnim.idle);
+      case _PlayPhase.pause:
+        _left -= dt;
+        if (_left <= 0) _bat(cat);
+    }
+    return false;
+  }
+
+  @override
+  void cancel(Cat cat) {
+    if (finished) return;
+    cat.tree?.leaveIn(30 + 30 * cat.random.nextDouble());
+  }
+
+  void _bat(Cat cat) {
+    _phase = _PlayPhase.bat;
+    _pushed = false;
+    cat.play(CatAnim.attack);
+  }
+}

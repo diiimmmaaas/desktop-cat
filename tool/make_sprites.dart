@@ -69,7 +69,7 @@ img.Image _art(img.Image frame) => cropFrame(
   height: ((catArtBottom - catArtTop) * catArtDensity).round(),
 );
 
-void _write(String path, img.Image image) => File(path).writeAsBytesSync(img.encodePng(image, level: 9));
+void _write(String path, img.Image image) => File(path).writeAsBytesSync(cleanPng(image));
 
 img.Image _shrink(img.Image image, int size) =>
     img.copyResize(image, width: size, height: size, interpolation: img.Interpolation.average);

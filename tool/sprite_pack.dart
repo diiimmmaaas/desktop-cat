@@ -1,6 +1,9 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
+
+Uint8List cleanPng(img.Image image) => img.encodePng(img.Image.from(image)..textData = null, level: 9);
 
 img.Image packSheet(List<img.Image> frames) {
   final width = frames.first.width;

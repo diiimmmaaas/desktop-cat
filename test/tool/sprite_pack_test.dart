@@ -55,4 +55,13 @@ void main() {
     File('${dir.path}/notes.txt').writeAsStringSync('skip');
     expect(loadFrames(dir.path).map((f) => f.getPixel(0, 0).r.toInt()), [10, 20, 30]);
   });
+
+  test('cleanPng drops text metadata such as the source file path', () {
+    final source = _solid(2, 2, 10)..addTextData({'File': '/Users/someone/cat.blend'});
+    final withText = img.decodePng(img.encodePng(source))!;
+    expect(withText.textData, isNotEmpty);
+    final bytes = cleanPng(withText);
+    expect(String.fromCharCodes(bytes).contains('/Users/'), isFalse);
+    expect(img.decodePng(bytes)!.getPixel(0, 0).r.toInt(), 10);
+  });
 }

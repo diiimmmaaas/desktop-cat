@@ -30,8 +30,6 @@ All files are on the [Releases page](https://github.com/diiimmmaaas/desktop-cat/
 - **macOS 12 or newer:** `DesktopCat-<version>.dmg`
 - **Windows 10 or newer (64-bit):** `DesktopCat-Setup-<version>.exe`
 
-The repository is private for now, so you need to be signed in to GitHub with access to it to download.
-
 ### Install on macOS
 
 1. Open the `.dmg` and drag **Desktop Cat** into **Applications**. If an older version is running, quit it first: cat icon in the menu bar → **Quit**.
@@ -113,8 +111,6 @@ The code is under the [MIT License](LICENSE). The cat herself is not: the charac
 
 - **macOS 12 и новее:** `DesktopCat-<версия>.dmg`
 - **Windows 10 и новее (64 бита):** `DesktopCat-Setup-<версия>.exe`
-
-Репозиторий пока приватный: скачать можно, только войдя в GitHub с доступом к нему.
 
 ### Установка на macOS
 

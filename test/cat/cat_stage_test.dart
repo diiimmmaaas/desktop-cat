@@ -92,6 +92,28 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a theme change while hidden keeps the stage paused and showing resumes it', (tester) async {
+    final cat = Cat(random: ScriptedRandom());
+    await pumpStage(tester, cat: cat);
+    await tester.pump(const Duration(seconds: 1));
+    hidden.value = true;
+    await tester.pump();
+    theme.value = CatTheme.newYear;
+    await tester.pump();
+    final animTime = cat.animTime;
+    final before = fetches;
+    await tester.pump(const Duration(seconds: 3));
+    expect(cat.animTime, animTime);
+    expect(fetches, before);
+    cat.tree = ChristmasTree(x: 400);
+    hidden.value = false;
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(fetches, greaterThan(before));
+    expect(cat.tree, isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('secondary tap on the cat does nothing', (tester) async {
     await pumpStage(tester);
     await tester.pump(const Duration(milliseconds: 100));

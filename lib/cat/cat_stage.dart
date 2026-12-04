@@ -107,7 +107,7 @@ class _CatStageState extends State<CatStage> {
 
   void _onThemeChanged() {
     setState(() => _cat.useTheme(widget.theme.value));
-    _pace();
+    if (_timer != null) _pace();
   }
 
   void _pause() {

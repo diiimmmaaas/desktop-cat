@@ -12,41 +12,22 @@ class OverlayWindow {
   final Window _window;
   bool? _interactive;
 
-  static final bool _tracing = Platform.isWindows && Platform.environment.containsKey('DESKTOP_CAT_TRACE');
-
-  static Future<void> trace(String label) async {
-    if (_tracing) await const MethodChannel('desktop_cat/windows').invokeMethod<void>('trace', label);
-  }
-
   static Future<OverlayWindow?> attach() async {
-    await trace('attach start');
     final window = Platform.isWindows ? await _windowsOverlay() : WindowManager.instance.getCurrent();
-    await trace('got window ${window != null}');
     if (window == null) return null;
-    window.setFrameless(true);
-    await trace('frameless');
-    window.hasShadow = false;
-    await trace('no shadow');
-    window.backgroundColor = const Color(0x00000000).toNative();
-    await trace('background');
-    window.isAlwaysOnTop = true;
-    await trace('always on top');
-    window.isVisibleInTaskbar = false;
-    await trace('not in taskbar');
-    window.isVisibleOnAllWorkspaces = true;
-    await trace('all workspaces');
-    window.isMovable = false;
-    await trace('not movable');
-    window.isResizable = false;
-    await trace('not resizable');
+    window
+      ..setFrameless(true)
+      ..hasShadow = false
+      ..backgroundColor = const Color(0x00000000).toNative()
+      ..isAlwaysOnTop = true
+      ..isVisibleInTaskbar = false
+      ..isVisibleOnAllWorkspaces = true
+      ..isResizable = false
+      ..isMovable = false;
     if (Platform.isWindows) window.isNonActivating = true;
-    await trace('non activating');
     final display = native.DisplayManager.instance.getPrimary();
     if (display != null) window.bounds = display.workArea;
-    await trace('bounds');
-    final overlay = OverlayWindow._(window)..setInteractive(false);
-    await trace('click-through');
-    return overlay;
+    return OverlayWindow._(window)..setInteractive(false);
   }
 
   static Future<Window?> _windowsOverlay() async {

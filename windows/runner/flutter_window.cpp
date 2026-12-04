@@ -5,7 +5,6 @@
 #include <flutter/standard_method_codec.h>
 
 #include "flutter/generated_plugin_registrant.h"
-#include "trace.h"
 #include "window_list.h"
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
@@ -40,10 +39,6 @@ bool FlutterWindow::OnCreate() {
                  result) {
         if (call.method_name() == "list") {
           result->Success(ListDesktopWindows(GetHandle()));
-        } else if (call.method_name() == "trace") {
-          const auto* text = std::get_if<std::string>(call.arguments());
-          Trace("dart: " + (text ? *text : std::string("?")));
-          result->Success();
         } else if (call.method_name() == "overlay") {
           result->Success(flutter::EncodableValue(
               reinterpret_cast<int64_t>(GetHandle())));
@@ -53,11 +48,8 @@ bool FlutterWindow::OnCreate() {
       });
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
-  Trace("runner: content attached");
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
-    Trace("runner: first frame, Show()");
     this->Show();
-    Trace("runner: shown");
   });
 
   // Flutter can complete the first frame before the "show window" callback is
@@ -81,10 +73,6 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
-  TraceMessage(hwnd, message, wparam, lparam);
-  if (message == WM_WINDOWPOSCHANGING) {
-    reinterpret_cast<WINDOWPOS*>(lparam)->flags |= SWP_NOACTIVATE;
-  }
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =

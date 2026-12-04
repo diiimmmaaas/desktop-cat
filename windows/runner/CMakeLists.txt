@@ -12,7 +12,6 @@ add_executable(${BINARY_NAME} WIN32
   "utils.cpp"
   "window_list.cpp"
   "win32_window.cpp"
-  "trace.cpp"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
   "Runner.rc"
   "runner.exe.manifest"

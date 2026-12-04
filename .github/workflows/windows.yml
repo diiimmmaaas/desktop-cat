@@ -71,6 +71,14 @@ jobs:
             [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
             [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] public static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
             [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
+            [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+            public static string Describe(IntPtr h) {
+              var name = new System.Text.StringBuilder(256); GetClassName(h, name, 256);
+              RECT r; GetWindowRect(h, out r);
+              return string.Format("{0} {1}x{2} at {3},{4} exstyle 0x{5:X} foreground {6}", name, r.Right - r.Left, r.Bottom - r.Top, r.Left, r.Top, GetWindowLongPtr(h, -20).ToInt64(), GetForegroundWindow() == h);
+            }
             public static List<IntPtr> Visible(uint pid) {
               var found = new List<IntPtr>();
               EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid && IsWindowVisible(h)) found.Add(h); return true; }, IntPtr.Zero);
@@ -79,6 +87,7 @@ jobs:
           }
           "@
           $overlays = [Win]::Visible([uint32](Get-Process desktop_cat).Id)
+          foreach ($w in $overlays) { Write-Host ('visible window: ' + [Win]::Describe($w)) }
           if ($overlays.Count -eq 0) { throw 'no visible overlay window' }
           foreach ($w in $overlays) {
             $ex = [Win]::GetWindowLongPtr($w, -20).ToInt64()

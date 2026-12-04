@@ -37,11 +37,9 @@ class OverlayWindow {
     await trace('all workspaces');
     window.isMovable = false;
     await trace('not movable');
-    if (Platform.isWindows) {
-      window.isNonActivating = true;
-    } else {
-      window.isResizable = false;
-    }
+    window.isResizable = false;
+    await trace('not resizable');
+    if (Platform.isWindows) window.isNonActivating = true;
     await trace('non activating');
     final display = native.DisplayManager.instance.getPrimary();
     if (display != null) window.bounds = display.workArea;

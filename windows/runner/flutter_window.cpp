@@ -82,6 +82,9 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
   TraceMessage(hwnd, message, wparam, lparam);
+  if (message == WM_WINDOWPOSCHANGING) {
+    reinterpret_cast<WINDOWPOS*>(lparam)->flags |= SWP_NOACTIVATE;
+  }
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =

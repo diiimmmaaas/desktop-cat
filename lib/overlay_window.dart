@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:ui';
 
 import 'package:nativeapi/nativeapi.dart' as native;
@@ -21,6 +22,7 @@ class OverlayWindow {
       ..isVisibleOnAllWorkspaces = true
       ..isResizable = false
       ..isMovable = false;
+    if (Platform.isWindows) window.isNonActivating = true;
     final display = native.DisplayManager.instance.getPrimary();
     if (display != null) window.bounds = display.workArea;
     return OverlayWindow._(window)..setInteractive(false);

@@ -90,8 +90,11 @@ jobs:
           $front = Front
           Write-Host ('foreground before launch: ' + [Win]::Describe($front))
 
+          $env:DESKTOP_CAT_TRACE = '1'
           Start-Process $exe
           Start-Sleep 5
+          Remove-Item Env:DESKTOP_CAT_TRACE
+          Get-Content (Join-Path $env:TEMP 'desktop_cat_trace.txt') -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "trace: $_" }
           if (-not (Get-Process desktop_cat -ErrorAction SilentlyContinue)) { throw 'app did not start' }
           $overlays = [Win]::Visible([uint32](Get-Process desktop_cat).Id)
           foreach ($w in $overlays) { Write-Host ('visible window: ' + [Win]::Describe($w)) }

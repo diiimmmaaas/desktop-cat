@@ -21,6 +21,7 @@ Future<void> main() async {
   final overlayBounds = overlay?.bounds;
   final hidden = ValueNotifier(false);
   hidden.addListener(() => overlay?.setVisible(!hidden.value));
+  await OverlayWindow.trace('main: autostart');
   final autostart = Autostart(NativeLoginItem())..refresh();
   final themes = ThemeController(store: PrefsThemeStore(), clock: DateTime.now);
   await themes.load();
@@ -29,6 +30,7 @@ Future<void> main() async {
   final shownTheme = sprites.follow(rootBundle, themes.theme);
   final iconAsset = Platform.isMacOS ? 'assets/tray/tray_mac.png' : 'assets/tray/tray_win.png';
   final icon = (await rootBundle.load(iconAsset)).buffer.asUint8List();
+  await OverlayWindow.trace('main: tray');
   TrayMenu? tray;
   tray = TrayMenu.create(
     icon: icon,
@@ -43,6 +45,7 @@ Future<void> main() async {
     },
   );
   if (tray == null) debugPrint('tray icon unavailable');
+  await OverlayWindow.trace('main: runApp');
   runApp(
     Directionality(
       textDirection: TextDirection.ltr,

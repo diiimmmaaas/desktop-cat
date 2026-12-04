@@ -78,6 +78,10 @@ The first command renders every frame into `build/cat_frames/` (about 25 seconds
 
 Developer notes (in Russian): [docs/development.md](docs/development.md).
 
+### License
+
+The code is under the [MIT License](LICENSE). The cat herself is not: the character, her sprites, the mouse and the app and tray icons are © 2026 diiimmmaaas, all rights reserved. You may run and share unmodified builds and show screenshots or videos; anything else needs permission. Details: [LICENSE-ART.md](LICENSE-ART.md).
+
 ---
 
 ## Русский
@@ -153,3 +157,7 @@ dart run tool/make_sprites.dart
 Первая команда рендерит все кадры в `build/cat_frames/` (около 25 секунд; `-- walk sleep` в конце — только нужные анимации). Вторая собирает из них листы спрайтов и заново делает значки трея и приложения. Позы — числа в `poses.py` в `desktop-cat-art`.
 
 Заметки для разработки: [docs/development.md](docs/development.md).
+
+### Лицензия
+
+Код — под [лицензией MIT](LICENSE). Сама кошечка — нет: персонаж, её спрайты, мышка, значки приложения и трея — © 2026 diiimmmaaas, все права защищены. Можно запускать и делиться неизменёнными сборками, показывать скриншоты и видео; всё остальное — только с разрешения. Подробно: [LICENSE-ART.md](LICENSE-ART.md).

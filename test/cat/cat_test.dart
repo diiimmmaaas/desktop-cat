@@ -4,6 +4,7 @@ import 'package:desktop_cat/cat/cat_anim.dart';
 import 'package:desktop_cat/cat/cat_geometry.dart';
 import 'package:desktop_cat/cat/cat_world.dart';
 import 'package:desktop_cat/desktop/window_rate.dart';
+import 'package:desktop_cat/theme/cat_theme.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -76,6 +77,20 @@ void main() {
     expect(CatAnim.jump.frameAt(cat.animTime), 0);
     cat.update(0.1, world());
     expect(CatAnim.jump.frameAt(cat.animTime), 1);
+  });
+
+  test('the first snow comes two minutes in, counted in real time between rest ticks', () {
+    final cat = Cat(random: ScriptedRandom(), x: 400)..useTheme(CatTheme.newYear);
+    run(cat, 119, step: 0.125);
+    expect(cat.snow, isNull);
+    run(cat, 2, step: 0.125);
+    expect(cat.snow, isNotNull);
+  });
+
+  test('a long pause does not bring the snow early', () {
+    final cat = Cat(random: ScriptedRandom(), x: 400)..useTheme(CatTheme.newYear);
+    cat.update(60, world());
+    expect(cat.snowIn, greaterThanOrEqualTo(119));
   });
 
   test('talk and hunt countdowns are in rest seconds', () {

@@ -66,7 +66,7 @@ class Cat {
   Stroll? _runUp;
   CatTheme theme = CatTheme.normal;
   Snowfall? snow;
-  double snowIn = 900;
+  double snowIn = 120;
   late Activity activity;
 
   bool get onLedge => ledgeId != null;
@@ -122,7 +122,7 @@ class Cat {
       huntIn -= step;
       treeIn -= step;
     }
-    _snowfall(step, world.area);
+    _snowfall(step, min(dt, 1.0), world.area);
     final fir = tree;
     if (fir != null) {
       fir.update(step);
@@ -137,11 +137,11 @@ class Cat {
     _keepInside(world.area);
   }
 
-  void _snowfall(double step, Size area) {
+  void _snowfall(double step, double wait, Size area) {
     if (!theme.hasSnow) return;
     final falling = snow;
     if (falling == null) {
-      snowIn -= step;
+      snowIn -= wait;
       if (snowIn <= 0) {
         snow = Snowfall(random: Random(random.nextInt(1 << 32)), seconds: 60 + random.nextDouble() * 60);
       }
@@ -150,7 +150,7 @@ class Cat {
     falling.update(step, area);
     if (falling.isOver) {
       snow = null;
-      snowIn = 900 + random.nextDouble() * 900;
+      snowIn = 480 + random.nextDouble() * 420;
     }
   }
 

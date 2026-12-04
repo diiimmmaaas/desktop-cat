@@ -17,7 +17,7 @@ A cartoon Bengal cat who lives at the bottom of your screen on macOS and Windows
 - **Hunts.** About every 4–8 minutes a toy mouse runs in from the edge of the screen. The cat chases it, pounces or swats, sometimes misses and looks stunned for a second. Click the mouse to scare it away.
 - **Click her** to pet her: hearts and a purr.
 - **Drag her** to pick her up and drop her on the floor or on a window edge.
-- **Celebrates New Year** (from 15 December to 14 January, or whenever you tick it in the menu). She wears a Santa hat. Every 6–12 minutes or so a decorated tree appears on the floor: she walks over and bats its lowest bauble 2–4 times, and it swings. The tree stays a little longer, then fades away. Every 15–30 minutes it snows for a minute or two. Half of what she says is festive: "happy New Year!", "a tangerine would be nice…", "where's my present?", "a tree!", and "snow!" while it snows. Clicks pass through the tree and the snow.
+- **Celebrates New Year** (from 15 December to 14 January, or whenever you tick it in the menu). She wears a Santa hat. Every 6–12 minutes or so a decorated tree appears on the floor: she walks over and bats its lowest bauble 2–4 times, and it swings. The tree stays a little longer, then fades away. About every 8–15 minutes it snows for a couple of minutes, the first time two minutes after launch. Half of what she says is festive: "happy New Year!", "a tangerine would be nice…", "where's my present?", "a tree!", and "snow!" while it snows. Clicks pass through the tree and the snow.
 
 Clicks pass through the screen everywhere except the cat. She needs no system permissions: no Screen Recording, no Accessibility. Only the position and size of other windows are read, never their titles or contents.
 
@@ -101,7 +101,7 @@ The code is under the [MIT License](LICENSE). The cat herself is not: the charac
 - **Охотится.** Примерно раз в 4–8 минут из-за края экрана выбегает игрушечная мышка. Кошечка гонится за ней, прыгает или бьёт лапой, иногда промахивается и на секунду обалдевает. Клик по мышке её спугивает.
 - **Клик по кошечке** — погладить: сердечки и «мрр…».
 - **Перетаскивание** — взять, поднять и бросить на пол или на край окна.
-- **Встречает Новый год** (с 15 декабря по 14 января или когда отметишь это в меню). На ней красный колпак. Примерно раз в 6–12 минут на полу появляется наряженная ёлка: кошечка подходит и 2–4 раза бьёт лапой по нижнему шару, шар качается. Ёлка ещё немного стоит и тает. Раз в 15–30 минут минуту-другую идёт снег. Каждая вторая фраза — новогодняя: «с наступающим!», «мандаринку бы…», «где мой подарок?», «ёлочка!», а во время снегопада «снег!». Клики проходят сквозь ёлку и снег.
+- **Встречает Новый год** (с 15 декабря по 14 января или когда отметишь это в меню). На ней красный колпак. Примерно раз в 6–12 минут на полу появляется наряженная ёлка: кошечка подходит и 2–4 раза бьёт лапой по нижнему шару, шар качается. Ёлка ещё немного стоит и тает. Примерно раз в 8–15 минут пару минут идёт снег, первый раз — через две минуты после запуска. Каждая вторая фраза — новогодняя: «с наступающим!», «мандаринку бы…», «где мой подарок?», «ёлочка!», а во время снегопада «снег!». Клики проходят сквозь ёлку и снег.
 
 Клики проходят сквозь экран везде, кроме кошечки. Системные разрешения не нужны: ни «Запись экрана», ни «Универсальный доступ». Приложение читает только положение и размер чужих окон, без заголовков и содержимого.
 

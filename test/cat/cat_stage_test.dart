@@ -221,7 +221,7 @@ void main() {
     cat.snow = Snowfall(random: Random(1), seconds: 0);
     await tester.pump(const Duration(milliseconds: 200));
     expect(cat.snow, isNull);
-    expect(cat.snowIn, inInclusiveRange(900, 1800));
+    expect(cat.snowIn, inInclusiveRange(480, 900));
     expect(await ticksIn(tester, cat, const Duration(seconds: 1)), inInclusiveRange(7, 9));
     await tester.pumpWidget(const SizedBox());
   });

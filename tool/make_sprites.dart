@@ -19,9 +19,10 @@ void main() {
   }
   _write('assets/sprites/mouse.png', packSheet(_load('mouse', _mouseFrames)));
   final cat = _crop(_load('icon', 1).single);
+  final tray = _crop(_load('tray', 1).single);
   Directory('assets/tray').createSync();
-  _write('assets/tray/tray_mac.png', _trayTemplate(cat, 36));
-  _write('assets/tray/tray_win.png', _centered(cat, 32, 30));
+  _write('assets/tray/tray_mac.png', _trayTemplate(tray, 36));
+  _write('assets/tray/tray_win.png', _centered(tray, 32, 30));
   final macIcon = _macAppIcon(cat);
   for (final size in const [16, 32, 64, 128, 256, 512, 1024]) {
     _write('macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_$size.png', size == 1024 ? macIcon : _shrink(macIcon, size));

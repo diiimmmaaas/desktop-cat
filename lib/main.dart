@@ -1,0 +1,56 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+
+import 'app/autostart.dart';
+import 'app/tray_menu.dart';
+import 'cat/cat_stage.dart';
+import 'desktop/window_channel.dart';
+import 'desktop/window_watcher.dart';
+import 'input/cursor_tracker.dart';
+import 'overlay_window.dart';
+import 'sprites/sprite_library.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final overlay = OverlayWindow.attach();
+  final overlayBounds = overlay?.bounds;
+  final sprites = await SpriteLibrary.load(rootBundle);
+  final hidden = ValueNotifier(false);
+  hidden.addListener(() => overlay?.setVisible(!hidden.value));
+  final autostart = Autostart(NativeLoginItem())..refresh();
+  final iconAsset = Platform.isMacOS ? 'assets/tray/tray_mac.png' : 'assets/tray/tray_win.png';
+  final icon = (await rootBundle.load(iconAsset)).buffer.asUint8List();
+  TrayMenu? tray;
+  tray = TrayMenu.create(
+    icon: icon,
+    template: Platform.isMacOS,
+    autostart: autostart,
+    hidden: hidden,
+    onQuit: () {
+      tray?.dispose();
+      exit(0);
+    },
+  );
+  if (tray == null) debugPrint('tray icon unavailable');
+  runApp(
+    Directionality(
+      textDirection: TextDirection.ltr,
+      child: CatStage(
+        sprites: sprites,
+        onInteractiveChanged: (value) => overlay?.setInteractive(value),
+        hidden: hidden,
+        createCursorTracker: (onCursor) => CursorTracker(
+          forwardsMouseMoves: overlay?.forwardsMouseMoves ?? true,
+          poll: () => overlay?.cursorInWindow(),
+          onCursor: onCursor,
+        ),
+        createWindowWatcher: (onWindows) => WindowWatcher(
+          fetch: overlayBounds == null ? () async => const [] : () => fetchDesktopWindows(overlayBounds),
+          onWindows: onWindows,
+        ),
+      ),
+    ),
+  );
+}

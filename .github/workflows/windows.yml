@@ -1,0 +1,89 @@
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.7
+          cache: true
+
+      - run: flutter pub get
+
+      - run: flutter build windows --release
+
+      - name: Read version
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path pubspec.yaml -Pattern '^version:').Line -replace '^version:\s*', '' -replace '\+.*', ''
+          "APP_VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y }
+          & $iscc "/DAppVersion=$env:APP_VERSION" windows\installer\desktop_cat.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed: $LASTEXITCODE" }
+
+      - name: Smoke test installer
+        shell: pwsh
+        run: |
+          $setup = "build\installer\DesktopCat-Setup-$env:APP_VERSION.exe"
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\Desktop Cat'
+          $exe = Join-Path $dir 'desktop_cat.exe'
+          $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          $approved = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
+          $name = 'com.nativeapi.launch_at_login.desktop_cat'
+          function Install {
+            $p = Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "setup exit code $($p.ExitCode)" }
+          }
+
+          Install
+          if (-not (Test-Path $exe)) { throw 'exe not installed' }
+
+          Start-Process $exe
+          Start-Sleep 5
+          if (-not (Get-Process desktop_cat -ErrorAction SilentlyContinue)) { throw 'app did not start' }
+
+          Install
+          if (-not (Test-Path $exe)) { throw 'exe missing after upgrade' }
+
+          New-ItemProperty -Path $run -Name $name -Value "`"$exe`"" -PropertyType String -Force | Out-Null
+          Start-Process $exe
+          Start-Sleep 5
+          if (-not (Get-Process desktop_cat -ErrorAction SilentlyContinue)) { throw 'app did not start before uninstall' }
+          if (-not (Get-Item $approved -ErrorAction SilentlyContinue).GetValue($name)) { throw 'app did not refresh autostart' }
+
+          $p = Start-Process (Join-Path $dir 'unins000.exe') -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "uninstall exit code $($p.ExitCode)" }
+          for ($i = 0; $i -lt 60 -and (Test-Path $dir); $i++) { Start-Sleep 1 }
+          if (Test-Path $dir) { Get-ChildItem $dir -Recurse | Select-Object -ExpandProperty FullName; throw 'install dir left after uninstall' }
+          if (Get-Process desktop_cat -ErrorAction SilentlyContinue) { throw 'app still running after uninstall' }
+          if ((Get-Item $run).GetValue($name)) { throw 'autostart value left after uninstall' }
+          if ((Get-Item $approved -ErrorAction SilentlyContinue).GetValue($name)) { throw 'startup approval left after uninstall' }
+          Write-Host 'installer smoke test passed'
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: desktop_cat-windows-installer
+          path: build/installer/DesktopCat-Setup-*.exe
+
+      - if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/installer/DesktopCat-Setup-*.exe

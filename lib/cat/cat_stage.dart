@@ -1,0 +1,266 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+
+import '../desktop/desktop_window.dart';
+import '../desktop/window_watcher.dart';
+import '../input/click_capture.dart';
+import '../input/cursor_tracker.dart';
+import '../sprites/sprite_library.dart';
+import 'cat.dart';
+import 'cat_geometry.dart';
+import 'cat_painter.dart';
+import 'cat_world.dart';
+import 'ledges.dart';
+import 'mouse_painter.dart';
+import 'speech_bubble.dart';
+
+class CatStage extends StatefulWidget {
+  const CatStage({
+    super.key,
+    required this.sprites,
+    required this.onInteractiveChanged,
+    required this.hidden,
+    required this.createCursorTracker,
+    required this.createWindowWatcher,
+    this.random,
+  });
+
+  final SpriteLibrary sprites;
+  final ValueChanged<bool> onInteractiveChanged;
+  final ValueListenable<bool> hidden;
+  final CursorTracker Function(void Function(Offset) onCursor) createCursorTracker;
+  final WindowWatcher Function(void Function(List<DesktopWindow>) onWindows) createWindowWatcher;
+  final Random? random;
+
+  @override
+  State<CatStage> createState() => _CatStageState();
+}
+
+class _CatStageState extends State<CatStage> {
+  static const _activeFrame = Duration(microseconds: 33333);
+  static const _restFrame = Duration(milliseconds: 125);
+
+  late final Cat _cat = Cat(random: widget.random ?? Random());
+  final _clock = Stopwatch()..start();
+  Timer? _timer;
+  Duration _frame = Duration.zero;
+  Duration _lastTick = Duration.zero;
+  Duration _lastUserActivity = Duration.zero;
+  Size _area = Size.zero;
+  List<DesktopWindow> _windows = const [];
+  List<Ledge> _ledges = const [];
+  Offset? _cursor;
+  bool _dragging = false;
+  bool? _interactive;
+  late final CursorTracker _cursorTracker = widget.createCursorTracker(_onCursor);
+  late final WindowWatcher _windowWatcher = widget.createWindowWatcher(_onWindows);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.hidden.addListener(_onHiddenChanged);
+    if (!widget.hidden.value) _resume();
+  }
+
+  @override
+  void didUpdateWidget(CatStage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.hidden == widget.hidden) return;
+    oldWidget.hidden.removeListener(_onHiddenChanged);
+    widget.hidden.addListener(_onHiddenChanged);
+    _onHiddenChanged();
+  }
+
+  @override
+  void dispose() {
+    widget.hidden.removeListener(_onHiddenChanged);
+    _cursorTracker.dispose();
+    _windowWatcher.dispose();
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _onHiddenChanged() {
+    setState(widget.hidden.value ? _pause : _resume);
+  }
+
+  void _pause() {
+    if (_timer == null) return;
+    _timer!.cancel();
+    _timer = null;
+    _cursorTracker.stop();
+    _windowWatcher.stop();
+    _dragging = false;
+    if (_interactive != false) widget.onInteractiveChanged(false);
+    _interactive = false;
+  }
+
+  void _resume() {
+    if (_timer != null) return;
+    _cat.settle();
+    _interactive = null;
+    _cursor = null;
+    _cursorTracker.start();
+    _windowWatcher.start();
+    _runAt(_activeFrame);
+  }
+
+  void _runAt(Duration frame) {
+    if (_timer != null && _frame == frame) return;
+    _timer?.cancel();
+    _frame = frame;
+    _lastTick = _clock.elapsed;
+    _timer = Timer.periodic(frame, (_) => _onTick());
+  }
+
+  void _pace() => _runAt(_cat.needsFastFrames ? _activeFrame : _restFrame);
+
+  void _onTick() {
+    final now = _clock.elapsed;
+    final dt = (now - _lastTick).inMicroseconds / 1e6;
+    _lastTick = now;
+    if (_area.isEmpty) return;
+    _windowWatcher.rate = _cat.windowRate;
+    setState(() => _cat.update(dt, _world()));
+    _syncInteractive();
+    _pace();
+  }
+
+  CatWorld _world() => CatWorld(
+    area: _area,
+    now: DateTime.now(),
+    uptime: _clock.elapsed,
+    cursor: _cursor,
+    windows: _windows,
+    ledges: _ledges,
+    userIdleSeconds: (_clock.elapsed - _lastUserActivity).inMicroseconds / 1e6,
+  );
+
+  void _onWindows(List<DesktopWindow> windows) {
+    if (listEquals(windows, _windows)) return;
+    _windows = windows;
+    _ledges = visibleLedges(windows, _area);
+    if (_frame == _restFrame && _cat.reactsToWindows) _onTick();
+  }
+
+  void _touched() => _lastUserActivity = _clock.elapsed;
+
+  void _onCursor(Offset cursor) {
+    if (cursor != _cursor) _touched();
+    _cursor = cursor;
+    _syncInteractive();
+  }
+
+  void _syncInteractive() {
+    if (_area.isEmpty || _timer == null) return;
+    final value = shouldCaptureClicks(cursor: _cursor, hitRects: _hitRects(), dragging: _dragging);
+    if (value == _interactive) return;
+    _interactive = value;
+    widget.onInteractiveChanged(value);
+  }
+
+  List<Rect> _hitRects() => [_cat.hitRect(_area), if (_cat.mouse case final mouse?) mouse.rect(_area)];
+
+  void _act(VoidCallback action) {
+    _touched();
+    setState(action);
+    _syncInteractive();
+    _pace();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_timer == null) return const SizedBox.shrink();
+    final area = MediaQuery.sizeOf(context);
+    if (area != _area) {
+      _area = area;
+      _ledges = visibleLedges(_windows, _area);
+    }
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerHover: (event) => _cursorTracker.reportHover(event.localPosition),
+      onPointerMove: (event) => _cursorTracker.reportHover(event.localPosition),
+      child: Stack(
+        children: [
+          if (_cat.mouse case final mouse?)
+            Positioned.fromRect(
+              rect: mouse.rect(_area),
+              child: MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _act(_cat.scareMouse),
+                  child: CustomPaint(
+                    painter: MousePainter(sheet: widget.sprites.mouse, mouse: mouse),
+                  ),
+                ),
+              ),
+            ),
+          Positioned.fromRect(
+            rect: catFrameRect(
+              x: _cat.x,
+              height: _cat.height,
+              area: _area,
+              pixelRatio: MediaQuery.devicePixelRatioOf(context),
+            ),
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: CatPainter(sprites: widget.sprites, cat: _cat),
+              ),
+            ),
+          ),
+          if (_cat.speech case final speech?)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: CustomSingleChildLayout(
+                  delegate: _BubbleLayout(_cat.hitRect(_area)),
+                  child: SpeechBubble(text: speech),
+                ),
+              ),
+            ),
+          Positioned.fromRect(
+            rect: _cat.hitRect(_area),
+            child: MouseRegion(
+              cursor: SystemMouseCursors.grab,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _act(_cat.pet),
+                onPanStart: (_) => _act(() {
+                  _dragging = true;
+                  _cat.pickUp();
+                }),
+                onPanUpdate: (details) => _act(() => _cat.drag(details.delta, _area)),
+                onPanEnd: (_) => _act(() {
+                  _dragging = false;
+                  _cat.drop();
+                }),
+                onPanCancel: () => _act(() {
+                  _dragging = false;
+                  _cat.drop();
+                }),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BubbleLayout extends SingleChildLayoutDelegate {
+  _BubbleLayout(this.anchor);
+
+  final Rect anchor;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) => constraints.loosen();
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) => placeBubble(anchor: anchor, bubble: childSize, area: size);
+
+  @override
+  bool shouldRelayout(_BubbleLayout oldDelegate) => oldDelegate.anchor != anchor;
+}

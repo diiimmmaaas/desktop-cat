@@ -22,9 +22,12 @@ class OverlayWindow {
       ..isAlwaysOnTop = true
       ..isVisibleInTaskbar = false
       ..isVisibleOnAllWorkspaces = true
-      ..isResizable = false
       ..isMovable = false;
-    if (Platform.isWindows) window.isNonActivating = true;
+    if (Platform.isWindows) {
+      window.isNonActivating = true;
+    } else {
+      window.isResizable = false;
+    }
     final display = native.DisplayManager.instance.getPrimary();
     if (display != null) window.bounds = display.workArea;
     return OverlayWindow._(window)..setInteractive(false);

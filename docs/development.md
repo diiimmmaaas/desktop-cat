@@ -52,7 +52,7 @@
 На маке собрать Windows-версию нельзя, это делает GitHub Actions ([.github/workflows/windows.yml](../.github/workflows/windows.yml)):
 
 - каждый пуш в `main`: установщик `DesktopCat-Setup-<версия>.exe` появляется в артефактах запуска (Actions → Windows build → Artifacts → `desktop_cat-windows-installer`, внутри zip от GitHub с установщиком);
-- тег `v*`, например `v0.1`: установщик прикрепляется к GitHub Release;
+- тег `v*`, например `v0.2.0`: к GitHub Release прикрепляются `DesktopCat-Setup-<версия>.exe` и его копия с постоянным именем `DesktopCat-Setup.exe` — на неё ведёт ссылка «скачать установщик» в README (`releases/latest/download/DesktopCat-Setup.exe`), поэтому её не нужно менять с каждым релизом;
 - запуск вручную: Actions → Windows build → Run workflow (можно выбрать ветку).
 
 Установщик собирается Inno Setup по скрипту [windows/installer/desktop_cat.iss](../windows/installer/desktop_cat.iss), версия берётся из `pubspec.yaml`. Перед загрузкой workflow проверяет его: тихо ставит, запускает кота, ставит поверх запущенного, имитирует включённый автозапуск и тихо удаляет, проверяя, что exe и запись автозапуска пропали.

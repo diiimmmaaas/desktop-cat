@@ -23,7 +23,9 @@ Clicks pass through the screen everywhere except the cat. She needs no system pe
 
 ### Download
 
-Get the latest release from the [Releases page](https://github.com/diiimmmaaas/desktop-cat/releases/latest):
+**Windows: [download the installer](https://github.com/diiimmmaaas/desktop-cat/releases/latest/download/DesktopCat-Setup.exe)** (always the latest version).
+
+All files are on the [Releases page](https://github.com/diiimmmaaas/desktop-cat/releases/latest):
 
 - **macOS 12 or newer:** `DesktopCat-<version>.dmg`
 - **Windows 10 or newer (64-bit):** `DesktopCat-Setup-<version>.exe`
@@ -105,7 +107,9 @@ The code is under the [MIT License](LICENSE). The cat herself is not: the charac
 
 ### Скачать
 
-Последняя версия — на [странице релизов](https://github.com/diiimmmaaas/desktop-cat/releases/latest):
+**Windows: [скачать установщик](https://github.com/diiimmmaaas/desktop-cat/releases/latest/download/DesktopCat-Setup.exe)** (всегда последняя версия).
+
+Все файлы — на [странице релизов](https://github.com/diiimmmaaas/desktop-cat/releases/latest):
 
 - **macOS 12 и новее:** `DesktopCat-<версия>.dmg`
 - **Windows 10 и новее (64 бита):** `DesktopCat-Setup-<версия>.exe`

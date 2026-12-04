@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:desktop_cat/theme/cat_theme.dart';
 import 'package:desktop_cat/theme/new_year.dart';
 import 'package:desktop_cat/theme/theme_controller.dart';
@@ -14,6 +16,14 @@ class FakeThemeStore implements ThemeStore {
 
   @override
   Future<void> save(ThemeOverride value) async => saved = value;
+}
+
+class BrokenThemeStore implements ThemeStore {
+  @override
+  Future<ThemeOverride?> load() async => throw const FormatException('truncated');
+
+  @override
+  Future<void> save(ThemeOverride value) async => throw const FileSystemException('disk full');
 }
 
 void main() {
@@ -73,5 +83,14 @@ void main() {
     expect(calls, 1);
     c.refresh();
     expect(calls, 1);
+  });
+
+  test('a broken store lets the date decide and the toggle still works', () async {
+    now = DateTime(2026, 12, 20);
+    final c = ThemeController(store: BrokenThemeStore(), clock: () => now);
+    await c.load();
+    expect(c.theme.value, CatTheme.newYear);
+    await c.toggle();
+    expect(c.theme.value, CatTheme.normal);
   });
 }

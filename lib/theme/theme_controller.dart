@@ -15,7 +15,11 @@ class ThemeController {
   ValueListenable<CatTheme> get theme => _theme;
 
   Future<void> load() async {
-    _override = await store.load();
+    try {
+      _override = await store.load();
+    } catch (_) {
+      _override = null;
+    }
     refresh();
   }
 
@@ -24,7 +28,9 @@ class ThemeController {
     final value = ThemeOverride(on: _theme.value != CatTheme.newYear, until: nextSeasonChange(now));
     _override = value;
     refresh();
-    await store.save(value);
+    try {
+      await store.save(value);
+    } catch (_) {}
   }
 
   void refresh() {

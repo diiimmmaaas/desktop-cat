@@ -93,8 +93,9 @@
 | [lib/cat/cat_anim.dart](../lib/cat/cat_anim.dart) | список анимаций кота: файл, число кадров, скорость, зацикливание |
 | [lib/cat/cat_geometry.dart](../lib/cat/cat_geometry.dart) | где на экране рисуется кадр кота (масштаб ×3, линия пола, выравнивание по физическим пикселям для чёткости) и область, по которой ловится клик |
 | [lib/cat/cat_art.dart](../lib/cat/cat_art.dart) | рамка кадра, которая хранится в листах (`catArtBox`), и плотность рендера ×6 |
-| [lib/sprites/sprite_library.dart](../lib/sprites/sprite_library.dart) | загружает листы спрайтов кошечки для текущей темы и мышки, меняет набор при смене темы |
+| [lib/sprites/sprite_library.dart](../lib/sprites/sprite_library.dart) | загружает листы спрайтов кошечки для текущей темы и мышки (в новогодней теме ещё ёлку и шар), меняет набор при смене темы |
 | [lib/cat/christmas_tree.dart](../lib/cat/christmas_tree.dart) | ёлка и шар: размеры, крючок для нитки и где встать кошечке, чтобы лапа в кадре 2 атаки попала по шару (измерено по рендерам); появление и исчезание за полсекунды, таймер ухода; шар качается как маятник с затуханием (толчок ≈0,35 рад, период 1,2 с, затихает за несколько секунд) |
+| [lib/cat/tree_painter.dart](../lib/cat/tree_painter.dart) | рисует ёлку с прозрачностью появления, нитку в 1 точку от крючка и шар, повёрнутый вокруг крючка на угол качания; ёлка лежит под кошечкой и мышкой и пропускает клики |
 | [lib/sprites/sprite_sheet.dart](../lib/sprites/sprite_sheet.dart) | лист спрайтов и нарезка его на кадры |
 | [lib/cat/cat_painter.dart](../lib/cat/cat_painter.dart) | рисует кадр спрайта (×3 логической сетки, со сглаживанием, зеркально, когда кот смотрит вправо), сердечки и «z-z-z» над головой (обе стороны, когда кошечка смотрит вправо) |
 | [macos/Runner/MainFlutterWindow.swift](../macos/Runner/MainFlutterWindow.swift) | macOS: канал `desktop_cat/windows`, отдаёт список окон через `CGWindowListCopyWindowInfo` |

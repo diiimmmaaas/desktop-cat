@@ -17,6 +17,7 @@ import 'cat_world.dart';
 import 'ledges.dart';
 import 'mouse_painter.dart';
 import 'speech_bubble.dart';
+import 'tree_painter.dart';
 
 class CatStage extends StatefulWidget {
   const CatStage({
@@ -28,6 +29,7 @@ class CatStage extends StatefulWidget {
     required this.createCursorTracker,
     required this.createWindowWatcher,
     this.random,
+    this.cat,
   });
 
   final SpriteLibrary sprites;
@@ -37,6 +39,7 @@ class CatStage extends StatefulWidget {
   final CursorTracker Function(void Function(Offset) onCursor) createCursorTracker;
   final WindowWatcher Function(void Function(List<DesktopWindow>) onWindows) createWindowWatcher;
   final Random? random;
+  final Cat? cat;
 
   @override
   State<CatStage> createState() => _CatStageState();
@@ -46,7 +49,7 @@ class _CatStageState extends State<CatStage> {
   static const _activeFrame = Duration(microseconds: 33333);
   static const _restFrame = Duration(milliseconds: 125);
 
-  late final Cat _cat = Cat(random: widget.random ?? Random());
+  late final Cat _cat = widget.cat ?? Cat(random: widget.random ?? Random());
   final _clock = Stopwatch()..start();
   Timer? _timer;
   Duration _frame = Duration.zero;
@@ -179,6 +182,21 @@ class _CatStageState extends State<CatStage> {
 
   List<Rect> _hitRects() => [_cat.hitRect(_area), if (_cat.mouse case final mouse?) mouse.rect(_area)];
 
+  Widget? _treeLayer() {
+    final model = _cat.tree;
+    final tree = widget.sprites.tree;
+    final bauble = widget.sprites.bauble;
+    if (model == null || tree == null || bauble == null) return null;
+    return Positioned.fromRect(
+      rect: model.rect(_area),
+      child: IgnorePointer(
+        child: CustomPaint(
+          painter: TreePainter(tree: tree, bauble: bauble, model: model),
+        ),
+      ),
+    );
+  }
+
   void _act(VoidCallback action) {
     _touched();
     setState(action);
@@ -200,6 +218,7 @@ class _CatStageState extends State<CatStage> {
       onPointerMove: (event) => _cursorTracker.reportHover(event.localPosition),
       child: Stack(
         children: [
+          ?_treeLayer(),
           if (_cat.mouse case final mouse?)
             Positioned.fromRect(
               rect: mouse.rect(_area),

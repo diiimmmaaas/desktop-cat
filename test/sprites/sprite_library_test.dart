@@ -36,6 +36,17 @@ void main() {
     expect(library.theme, CatTheme.newYear);
   });
 
+  testWidgets('the tree and bauble come with the New Year set only', (tester) async {
+    final library = (await tester.runAsync(() => SpriteLibrary.load(rootBundle)))!;
+    expect(library.tree, isNull);
+    expect(library.bauble, isNull);
+    await tester.runAsync(() => library.useTheme(rootBundle, CatTheme.newYear));
+    expect(library.tree!.width, 240);
+    expect(library.bauble!.width, 28);
+    await tester.runAsync(() => library.useTheme(rootBundle, CatTheme.normal));
+    expect(library.tree, isNull);
+  });
+
   testWidgets('following the theme shows only what is loaded and ends on the last choice', (tester) async {
     final library = (await tester.runAsync(() => SpriteLibrary.load(rootBundle)))!;
     final wanted = ValueNotifier(CatTheme.normal);

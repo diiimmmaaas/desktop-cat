@@ -56,10 +56,6 @@ jobs:
           Install
           if (-not (Test-Path $exe)) { throw 'exe not installed' }
 
-          Start-Process $exe
-          Start-Sleep 5
-          if (-not (Get-Process desktop_cat -ErrorAction SilentlyContinue)) { throw 'app did not start' }
-
           Add-Type @"
           using System;
           using System.Collections.Generic;
@@ -71,6 +67,8 @@ jobs:
             [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
             [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] public static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
             [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+            [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+            [DllImport("user32.dll")] public static extern void mouse_event(uint flags, int dx, int dy, uint data, UIntPtr extra);
             [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
             [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
             [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
@@ -86,14 +84,33 @@ jobs:
             }
           }
           "@
+          function Front { [Win]::GetForegroundWindow() }
+          $notepad = Start-Process notepad -PassThru
+          Start-Sleep 2
+          $front = Front
+          Write-Host ('foreground before launch: ' + [Win]::Describe($front))
+
+          Start-Process $exe
+          Start-Sleep 5
+          if (-not (Get-Process desktop_cat -ErrorAction SilentlyContinue)) { throw 'app did not start' }
           $overlays = [Win]::Visible([uint32](Get-Process desktop_cat).Id)
           foreach ($w in $overlays) { Write-Host ('visible window: ' + [Win]::Describe($w)) }
-          if ($overlays.Count -eq 0) { throw 'no visible overlay window' }
-          foreach ($w in $overlays) {
-            $ex = [Win]::GetWindowLongPtr($w, -20).ToInt64()
-            if (-not ($ex -band 0x08000000)) { throw ('overlay can take focus: exstyle 0x{0:X}' -f $ex) }
-            if ([Win]::GetForegroundWindow() -eq $w) { throw 'overlay took the foreground at launch' }
-          }
+          if ($overlays.Count -ne 1) { throw 'expected one visible overlay window' }
+          $overlay = $overlays[0]
+          function ExStyle { [Win]::GetWindowLongPtr($overlay, -20).ToInt64() }
+          if (-not ((ExStyle) -band 0x08000000)) { throw ('overlay can take focus: exstyle 0x{0:X}' -f (ExStyle)) }
+          if ((Front) -ne $front) { throw ('the foreground changed at launch to ' + [Win]::Describe((Front))) }
+
+          [Win]::SetCursorPos(240, 680) | Out-Null
+          Start-Sleep 1
+          Write-Host ('over the cat: ' + [Win]::Describe($overlay))
+          if ((ExStyle) -band 0x20) { throw 'the cursor is not over the cat, so the click would not reach her' }
+          [Win]::mouse_event(0x2, 0, 0, 0, [UIntPtr]::Zero)
+          [Win]::mouse_event(0x4, 0, 0, 0, [UIntPtr]::Zero)
+          Start-Sleep 1
+          if ((Front) -ne $front) { throw ('clicking the cat moved the foreground to ' + [Win]::Describe((Front))) }
+          [Win]::SetCursorPos(900, 100) | Out-Null
+          Stop-Process -Id $notepad.Id -ErrorAction SilentlyContinue
 
           Install
           if (-not (Test-Path $exe)) { throw 'exe missing after upgrade' }

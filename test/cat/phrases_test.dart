@@ -56,16 +56,12 @@ void main() {
     expect(calm, isNot(contains(snowLine)));
     expect(calm, unorderedEquals(newYearLines));
     final snowy = {
-      for (var i = 0; i < 5; i++)
-        pick(hour: 16, themeLines: newYearLines, snowing: true, rolls: [0.2, i / 5 + 0.01]),
+      for (var i = 0; i < 5; i++) pick(hour: 16, themeLines: newYearLines, snowing: true, rolls: [0.2, i / 5 + 0.01]),
     };
     expect(snowy, unorderedEquals([...newYearLines, snowLine]));
   });
 
   test('care line still wins in a theme', () {
-    expect(
-      pick(hour: 16, uptime: const Duration(hours: 3), themeLines: newYearLines, rolls: [0.2, 0.0]),
-      careLine,
-    );
+    expect(pick(hour: 16, uptime: const Duration(hours: 3), themeLines: newYearLines, rolls: [0.2, 0.0]), careLine);
   });
 }

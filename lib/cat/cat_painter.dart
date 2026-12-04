@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../sprites/sprite_library.dart';
+import '../theme/cat_theme.dart';
 import 'cat.dart';
 import 'cat_anim.dart';
 import 'cat_geometry.dart';
@@ -14,7 +15,8 @@ class CatPainter extends CustomPainter {
       fadeOpacity = cat.fadingFrom == null ? 0 : (1 - cat.fadeTime / Cat.fadeDuration).clamp(0.0, 1.0),
       mirrored = cat.facing > 0,
       hearts = cat.heartsFor / Cat.petDuration,
-      dozePhase = cat.isDozing ? (cat.animTime / _zCycle) % 1 : null;
+      dozePhase = cat.isDozing ? (cat.animTime / _zCycle) % 1 : null,
+      theme = cat.theme;
 
   final SpriteLibrary sprites;
   final CatAnim anim;
@@ -25,6 +27,7 @@ class CatPainter extends CustomPainter {
   final bool mirrored;
   final double hearts;
   final double? dozePhase;
+  final CatTheme theme;
 
   static const _heart = Color(0xFFE9567B);
   static const _zInk = Color(0xFF5B6B8C);
@@ -115,5 +118,6 @@ class CatPainter extends CustomPainter {
       old.fadeOpacity != fadeOpacity ||
       old.mirrored != mirrored ||
       old.hearts != hearts ||
-      old.dozePhase != dozePhase;
+      old.dozePhase != dozePhase ||
+      old.theme != theme;
 }

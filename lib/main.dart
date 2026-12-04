@@ -19,13 +19,14 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final overlay = OverlayWindow.attach();
   final overlayBounds = overlay?.bounds;
-  final sprites = await SpriteLibrary.load(rootBundle);
   final hidden = ValueNotifier(false);
   hidden.addListener(() => overlay?.setVisible(!hidden.value));
   final autostart = Autostart(NativeLoginItem())..refresh();
   final themes = ThemeController(store: PrefsThemeStore(), clock: DateTime.now);
   await themes.load();
   Timer.periodic(const Duration(minutes: 1), (_) => themes.refresh());
+  final sprites = await SpriteLibrary.load(rootBundle, theme: themes.theme.value);
+  final shownTheme = sprites.follow(rootBundle, themes.theme);
   final iconAsset = Platform.isMacOS ? 'assets/tray/tray_mac.png' : 'assets/tray/tray_win.png';
   final icon = (await rootBundle.load(iconAsset)).buffer.asUint8List();
   TrayMenu? tray;
@@ -49,6 +50,7 @@ Future<void> main() async {
         sprites: sprites,
         onInteractiveChanged: (value) => overlay?.setInteractive(value),
         hidden: hidden,
+        theme: shownTheme,
         createCursorTracker: (onCursor) => CursorTracker(
           forwardsMouseMoves: overlay?.forwardsMouseMoves ?? true,
           poll: () => overlay?.cursorInWindow(),

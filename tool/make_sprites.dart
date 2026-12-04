@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:desktop_cat/cat/cat_anim.dart';
 import 'package:desktop_cat/cat/cat_art.dart';
+import 'package:desktop_cat/theme/cat_theme.dart';
 import 'package:image/image.dart' as img;
 
 import 'sprite_pack.dart';
@@ -12,10 +13,14 @@ const _mouseFrames = 2;
 const _plateColor = (0x4F, 0x7C, 0xAC);
 
 void main() {
-  for (final anim in CatAnim.values) {
-    final frames = [for (final f in _load(anim.file.replaceAll('.png', ''), anim.frames)) _art(f)];
-    if (anim == CatAnim.hurt) frames[0] = whiteFlash(frames[0]);
-    _write('assets/sprites/cat/${anim.file}', packSheet(frames));
+  for (final theme in CatTheme.values) {
+    final source = theme == CatTheme.normal ? _frames : '${_frames}_${_renderName(theme)}';
+    Directory('assets/sprites/${theme.spriteFolder}').createSync(recursive: true);
+    for (final anim in CatAnim.values) {
+      final frames = [for (final f in _load(anim.file.replaceAll('.png', ''), anim.frames, from: source)) _art(f)];
+      if (anim == CatAnim.hurt) frames[0] = whiteFlash(frames[0]);
+      _write('assets/sprites/${theme.spriteFolder}/${anim.file}', packSheet(frames));
+    }
   }
   _write('assets/sprites/mouse.png', packSheet(_load('mouse', _mouseFrames)));
   final cat = _crop(_load('icon', 1).single);
@@ -33,10 +38,15 @@ void main() {
   );
 }
 
-List<img.Image> _load(String name, int count) {
-  final frames = loadFrames('$_frames/$name');
+String _renderName(CatTheme theme) => switch (theme) {
+  CatTheme.normal => '',
+  CatTheme.newYear => 'new_year',
+};
+
+List<img.Image> _load(String name, int count, {String from = _frames}) {
+  final frames = loadFrames('$from/$name');
   if (frames.length != count) {
-    throw StateError('$_frames/$name has ${frames.length} frames, expected $count; render them with render.py from desktop-cat-art');
+    throw StateError('$from/$name has ${frames.length} frames, expected $count; render them with render.py from desktop-cat-art');
   }
   return frames;
 }

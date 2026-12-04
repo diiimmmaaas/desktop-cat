@@ -9,6 +9,7 @@ import '../desktop/window_watcher.dart';
 import '../input/click_capture.dart';
 import '../input/cursor_tracker.dart';
 import '../sprites/sprite_library.dart';
+import '../theme/cat_theme.dart';
 import 'cat.dart';
 import 'cat_geometry.dart';
 import 'cat_painter.dart';
@@ -23,6 +24,7 @@ class CatStage extends StatefulWidget {
     required this.sprites,
     required this.onInteractiveChanged,
     required this.hidden,
+    required this.theme,
     required this.createCursorTracker,
     required this.createWindowWatcher,
     this.random,
@@ -31,6 +33,7 @@ class CatStage extends StatefulWidget {
   final SpriteLibrary sprites;
   final ValueChanged<bool> onInteractiveChanged;
   final ValueListenable<bool> hidden;
+  final ValueListenable<CatTheme> theme;
   final CursorTracker Function(void Function(Offset) onCursor) createCursorTracker;
   final WindowWatcher Function(void Function(List<DesktopWindow>) onWindows) createWindowWatcher;
   final Random? random;
@@ -62,12 +65,19 @@ class _CatStageState extends State<CatStage> {
   void initState() {
     super.initState();
     widget.hidden.addListener(_onHiddenChanged);
+    widget.theme.addListener(_onThemeChanged);
+    _cat.theme = widget.theme.value;
     if (!widget.hidden.value) _resume();
   }
 
   @override
   void didUpdateWidget(CatStage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.theme != widget.theme) {
+      oldWidget.theme.removeListener(_onThemeChanged);
+      widget.theme.addListener(_onThemeChanged);
+      _onThemeChanged();
+    }
     if (oldWidget.hidden == widget.hidden) return;
     oldWidget.hidden.removeListener(_onHiddenChanged);
     widget.hidden.addListener(_onHiddenChanged);
@@ -77,6 +87,7 @@ class _CatStageState extends State<CatStage> {
   @override
   void dispose() {
     widget.hidden.removeListener(_onHiddenChanged);
+    widget.theme.removeListener(_onThemeChanged);
     _cursorTracker.dispose();
     _windowWatcher.dispose();
     _timer?.cancel();
@@ -85,6 +96,10 @@ class _CatStageState extends State<CatStage> {
 
   void _onHiddenChanged() {
     setState(widget.hidden.value ? _pause : _resume);
+  }
+
+  void _onThemeChanged() {
+    setState(() => _cat.theme = widget.theme.value);
   }
 
   void _pause() {

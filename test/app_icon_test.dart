@@ -9,7 +9,9 @@ void main() {
 
   for (final size in macSizes) {
     test('mac app icon $size is a rounded plate with the cat', () {
-      final icon = img.decodePng(File('macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_$size.png').readAsBytesSync())!;
+      final icon = img.decodePng(
+        File('macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_$size.png').readAsBytesSync(),
+      )!;
       expect(icon.width, size);
       expect(icon.height, size);
       expect(icon.getPixel(0, 0).a, 0);

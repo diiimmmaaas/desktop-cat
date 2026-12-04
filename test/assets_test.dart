@@ -8,22 +8,22 @@ import 'package:image/image.dart' as img;
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const sprites = {
-    'assets/sprites/cat/idle.png': (2304, 234),
-    'assets/sprites/cat/walk.png': (3456, 234),
-    'assets/sprites/cat/run.png': (2304, 234),
-    'assets/sprites/cat/running_jump.png': (864, 234),
-    'assets/sprites/cat/attack.png': (2304, 234),
-    'assets/sprites/cat/hurt.png': (1152, 234),
-    'assets/sprites/cat/jump.png': (864, 234),
-    'assets/sprites/cat/sleep.png': (576, 234),
+  const sheets = {
+    'idle.png': 2304,
+    'walk.png': 3456,
+    'run.png': 2304,
+    'running_jump.png': 864,
+    'attack.png': 2304,
+    'hurt.png': 1152,
+    'jump.png': 864,
+    'sleep.png': 576,
+  };
+  final sprites = {
+    for (final folder in ['cat', 'cat_new_year'])
+      for (final MapEntry(key: file, value: width) in sheets.entries) 'assets/sprites/$folder/$file': (width, 246),
     'assets/sprites/mouse.png': (192, 72),
   };
-  const sizes = {
-    ...sprites,
-    'assets/tray/tray_mac.png': (36, 36),
-    'assets/tray/tray_win.png': (32, 32),
-  };
+  final sizes = {...sprites, 'assets/tray/tray_mac.png': (36, 36), 'assets/tray/tray_win.png': (32, 32)};
 
   for (final MapEntry(key: path, value: (width, height)) in sizes.entries) {
     testWidgets('$path is ${width}x$height', (tester) async {
@@ -36,7 +36,7 @@ void main() {
     });
   }
 
-  test('decoded sprites with their mipmaps fit in 40 MB', () {
+  test('both decoded sets with their mipmaps fit in 40 MB while the theme switches', () {
     var bytes = 0;
     for (final path in sprites.keys) {
       final image = img.decodePng(File(path).readAsBytesSync())!;

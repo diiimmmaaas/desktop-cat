@@ -75,7 +75,7 @@ The cat is our own art. Her Blender 5.3 model and render scripts live in a separ
 dart run tool/make_sprites.dart
 ```
 
-The first command renders every frame into `build/cat_frames/` (about 25 seconds; add `-- walk sleep` to render only some animations). The second packs them into the sprite sheets and regenerates the tray and app icons. Poses are numbers in `poses.py` in `desktop-cat-art`.
+The first command renders every frame into `build/cat_frames/` (about 25 seconds; add `-- walk sleep` to render only some animations, or `-- --theme new_year` for the New Year look with the Santa hat, into `build/cat_frames_new_year/`). The second packs both looks into the sprite sheets and regenerates the tray and app icons. Poses are numbers in `poses.py` in `desktop-cat-art`.
 
 Developer notes (in Russian): [docs/development.md](docs/development.md).
 
@@ -156,7 +156,7 @@ flutter test                # тесты
 dart run tool/make_sprites.dart
 ```
 
-Первая команда рендерит все кадры в `build/cat_frames/` (около 25 секунд; `-- walk sleep` в конце — только нужные анимации). Вторая собирает из них листы спрайтов и заново делает значки трея и приложения. Позы — числа в `poses.py` в `desktop-cat-art`.
+Первая команда рендерит все кадры в `build/cat_frames/` (около 25 секунд; `-- walk sleep` в конце — только нужные анимации, `-- --theme new_year` — кошечка в новогодней шапке, в `build/cat_frames_new_year/`). Вторая собирает из них листы спрайтов обеих тем и заново делает значки трея и приложения. Позы — числа в `poses.py` в `desktop-cat-art`.
 
 Заметки для разработки: [docs/development.md](docs/development.md).
 

@@ -3,6 +3,7 @@ import 'package:desktop_cat/cat/cat_stage.dart';
 import 'package:desktop_cat/desktop/window_watcher.dart';
 import 'package:desktop_cat/input/cursor_tracker.dart';
 import 'package:desktop_cat/sprites/sprite_library.dart';
+import 'package:desktop_cat/theme/cat_theme.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -15,6 +16,7 @@ void main() {
   late int fetches;
   late List<bool> interactive;
   late ValueNotifier<bool> hidden;
+  late ValueNotifier<CatTheme> theme;
 
   Future<void> pumpStage(WidgetTester tester) async {
     sprites = (await tester.runAsync(() => SpriteLibrary.load(rootBundle)))!;
@@ -24,6 +26,7 @@ void main() {
         child: CatStage(
           sprites: sprites,
           hidden: hidden,
+          theme: theme,
           random: ScriptedRandom(),
           onInteractiveChanged: interactive.add,
           createCursorTracker: (onCursor) =>
@@ -42,10 +45,13 @@ void main() {
 
   Finder catPaint() => find.byWidgetPredicate((w) => w is CustomPaint && w.painter is CatPainter);
 
+  CatPainter painter(WidgetTester tester) => tester.widget<CustomPaint>(catPaint()).painter! as CatPainter;
+
   setUp(() {
     fetches = 0;
     interactive = [];
     hidden = ValueNotifier(false);
+    theme = ValueNotifier(CatTheme.normal);
   });
 
   testWidgets('hidden stage stops polling windows and draws nothing', (tester) async {
@@ -82,6 +88,25 @@ void main() {
     await tester.tapAt(rect.center, buttons: kSecondaryButton);
     await tester.pump(const Duration(milliseconds: 100));
     expect(catPaint(), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('switching the theme keeps her pose and repaints her at once', (tester) async {
+    await pumpStage(tester);
+    await tester.pump(const Duration(seconds: 1));
+    final before = painter(tester);
+    await tester.runAsync(() => sprites.useTheme(rootBundle, CatTheme.newYear));
+    theme.value = CatTheme.newYear;
+    await tester.pump();
+    final after = painter(tester);
+    expect(after.anim, before.anim);
+    expect(after.frame, before.frame);
+    expect(after.theme, CatTheme.newYear);
+    expect(after.shouldRepaint(before), isTrue);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(catPaint(), findsOneWidget);
+    }
     await tester.pumpWidget(const SizedBox());
   });
 }

@@ -21,12 +21,7 @@ class MousePainter extends CustomPainter {
       canvas.translate(size.width, 0);
       canvas.scale(-1, 1);
     }
-    canvas.drawImageRect(
-      sheet.image,
-      sheet.frameRect(frame),
-      Offset.zero & size,
-      Paint()..filterQuality = filter,
-    );
+    canvas.drawImageRect(sheet.image, sheet.frameRect(frame), Offset.zero & size, Paint()..filterQuality = filter);
     canvas.restore();
   }
 

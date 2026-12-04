@@ -26,4 +26,5 @@ flutter:
   assets:
     - assets/sprites/
     - assets/sprites/cat/
+    - assets/sprites/cat_new_year/
     - assets/tray/

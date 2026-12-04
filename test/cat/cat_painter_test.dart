@@ -13,7 +13,10 @@ const _density = 6;
 int _alphaAt(CatAnim anim, double x, double y) {
   final sheet = img.decodePng(File('assets/sprites/cat/${anim.file}').readAsBytesSync())!;
   return sheet
-      .getPixel(((x - catArtBox.left) * _density).round() + _density ~/ 2, ((y - catArtBox.top) * _density).round() + _density ~/ 2)
+      .getPixel(
+        ((x - catArtBox.left) * _density).round() + _density ~/ 2,
+        ((y - catArtBox.top) * _density).round() + _density ~/ 2,
+      )
       .a
       .toInt();
 }

@@ -60,6 +60,32 @@ jobs:
           Start-Sleep 5
           if (-not (Get-Process desktop_cat -ErrorAction SilentlyContinue)) { throw 'app did not start' }
 
+          Add-Type @"
+          using System;
+          using System.Collections.Generic;
+          using System.Runtime.InteropServices;
+          public static class Win {
+            public delegate bool EnumProc(IntPtr h, IntPtr l);
+            [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc f, IntPtr l);
+            [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+            [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+            [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] public static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
+            [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+            public static List<IntPtr> Visible(uint pid) {
+              var found = new List<IntPtr>();
+              EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid && IsWindowVisible(h)) found.Add(h); return true; }, IntPtr.Zero);
+              return found;
+            }
+          }
+          "@
+          $overlays = [Win]::Visible([uint32](Get-Process desktop_cat).Id)
+          if ($overlays.Count -eq 0) { throw 'no visible overlay window' }
+          foreach ($w in $overlays) {
+            $ex = [Win]::GetWindowLongPtr($w, -20).ToInt64()
+            if (-not ($ex -band 0x08000000)) { throw ('overlay can take focus: exstyle 0x{0:X}' -f $ex) }
+            if ([Win]::GetForegroundWindow() -eq $w) { throw 'overlay took the foreground at launch' }
+          }
+
           Install
           if (-not (Test-Path $exe)) { throw 'exe missing after upgrade' }
 

@@ -101,7 +101,7 @@ jobs:
           $overlay = $overlays[0]
           function ExStyle { [Win]::GetWindowLongPtr($overlay, -20).ToInt64() }
           if (-not ((ExStyle) -band 0x08000000)) { throw ('overlay can take focus: exstyle 0x{0:X}' -f (ExStyle)) }
-          if ((Front) -ne $front) { Write-Host ('WARNING: the foreground changed at launch to ' + [Win]::Describe((Front))) }
+          if ((Front) -ne $front) { throw ('the foreground changed at launch to ' + [Win]::Describe((Front))) }
           [Win]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero)
           [Win]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
           [Win]::SetForegroundWindow($front) | Out-Null

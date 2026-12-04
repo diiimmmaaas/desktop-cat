@@ -27,6 +27,7 @@ class OverlayWindow {
     if (Platform.isWindows) window.isNonActivating = true;
     final display = native.DisplayManager.instance.getPrimary();
     if (display != null) window.bounds = display.workArea;
+    if (Platform.isWindows) window.blur();
     return OverlayWindow._(window)..setInteractive(false);
   }
 

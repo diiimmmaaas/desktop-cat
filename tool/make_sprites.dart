@@ -23,6 +23,8 @@ void main() {
     }
   }
   _write('assets/sprites/mouse.png', packSheet(_load('mouse', _mouseFrames)));
+  _write('assets/sprites/tree.png', _load('tree', 1).single);
+  _write('assets/sprites/bauble.png', _load('bauble', 1).single);
   final cat = _crop(_load('icon', 1).single);
   final tray = _crop(_load('tray', 1).single);
   Directory('assets/tray').createSync();
@@ -30,11 +32,17 @@ void main() {
   _write('assets/tray/tray_win.png', _centered(tray, 32, 30));
   final macIcon = _macAppIcon(cat);
   for (final size in const [16, 32, 64, 128, 256, 512, 1024]) {
-    _write('macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_$size.png', size == 1024 ? macIcon : _shrink(macIcon, size));
+    _write(
+      'macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_$size.png',
+      size == 1024 ? macIcon : _shrink(macIcon, size),
+    );
   }
   final large = _centered(cat, 256, 232);
   File('windows/runner/resources/app_icon.ico').writeAsBytesSync(
-    img.IcoEncoder().encodeImages([large, for (final size in const [64, 48, 32, 24, 16]) _shrink(large, size)]),
+    img.IcoEncoder().encodeImages([
+      large,
+      for (final size in const [64, 48, 32, 24, 16]) _shrink(large, size),
+    ]),
   );
 }
 
@@ -46,7 +54,9 @@ String _renderName(CatTheme theme) => switch (theme) {
 List<img.Image> _load(String name, int count, {String from = _frames}) {
   final frames = loadFrames('$from/$name');
   if (frames.length != count) {
-    throw StateError('$from/$name has ${frames.length} frames, expected $count; render them with render.py from desktop-cat-art');
+    throw StateError(
+      '$from/$name has ${frames.length} frames, expected $count; render them with render.py from desktop-cat-art',
+    );
   }
   return frames;
 }

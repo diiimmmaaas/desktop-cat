@@ -23,7 +23,13 @@ void main() {
       for (final MapEntry(key: file, value: width) in sheets.entries) 'assets/sprites/$folder/$file': (width, 246),
     'assets/sprites/mouse.png': (192, 72),
   };
-  final sizes = {...sprites, 'assets/tray/tray_mac.png': (36, 36), 'assets/tray/tray_win.png': (32, 32)};
+  final sizes = {
+    ...sprites,
+    'assets/sprites/tree.png': (240, 336),
+    'assets/sprites/bauble.png': (28, 28),
+    'assets/tray/tray_mac.png': (36, 36),
+    'assets/tray/tray_win.png': (32, 32),
+  };
 
   for (final MapEntry(key: path, value: (width, height)) in sizes.entries) {
     testWidgets('$path is ${width}x$height', (tester) async {

@@ -112,10 +112,16 @@ jobs:
           if ((Front) -ne $front) { throw ('could not bring Notepad back to the front: ' + [Win]::Describe((Front))) }
           Write-Host 'Notepad is in front before the click on the cat'
 
-          [Win]::SetCursorPos(240, 680) | Out-Null
-          Start-Sleep 1
-          Write-Host ('over the cat: ' + [Win]::Describe($overlay))
-          if ((ExStyle) -band 0x20) { throw 'the cursor is not over the cat, so the click would not reach her' }
+          $found = $false
+          foreach ($y in 690, 660) {
+            for ($x = 10; $x -lt 1020 -and -not $found; $x += 25) {
+              [Win]::SetCursorPos($x, $y) | Out-Null
+              Start-Sleep -Milliseconds 250
+              if (-not ((ExStyle) -band 0x20)) { $found = $true; Write-Host "cat found under the cursor at $x,$y" }
+            }
+            if ($found) { break }
+          }
+          if (-not $found) { throw 'the cursor never found the cat, so the click would not reach her' }
           [Win]::mouse_event(0x2, 0, 0, 0, [UIntPtr]::Zero)
           [Win]::mouse_event(0x4, 0, 0, 0, [UIntPtr]::Zero)
           Start-Sleep 1

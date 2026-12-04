@@ -1,7 +1,14 @@
+import 'package:desktop_cat/cat/activities.dart';
 import 'package:desktop_cat/cat/cat.dart';
 import 'package:desktop_cat/cat/cat_painter.dart';
 import 'package:desktop_cat/cat/christmas_tree.dart';
+import 'package:desktop_cat/cat/snow_painter.dart';
+import 'package:desktop_cat/cat/snowfall.dart';
 import 'package:desktop_cat/cat/tree_painter.dart';
+import 'package:desktop_cat/cat/cat_world.dart';
+
+import 'dart:math';
+
 import 'package:desktop_cat/cat/cat_stage.dart';
 import 'package:desktop_cat/desktop/window_watcher.dart';
 import 'package:desktop_cat/input/cursor_tracker.dart';
@@ -119,8 +126,8 @@ void main() {
   testWidgets('the tree is drawn under the cat and lets clicks through', (tester) async {
     theme.value = CatTheme.newYear;
     final cat = Cat(random: ScriptedRandom(), x: 150);
-    cat.tree = ChristmasTree(x: 600)..update(1);
     await pumpStage(tester, cat: cat);
+    cat.tree = ChristmasTree(x: 600)..update(1);
     await tester.pump(const Duration(milliseconds: 100));
     expect(treePaint(), findsOneWidget);
     final paints = tester.widgetList<CustomPaint>(find.byType(CustomPaint)).toList();
@@ -147,4 +154,105 @@ void main() {
     expect(treePaint(), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
+
+  Finder snowPaint() => find.byWidgetPredicate((w) => w is CustomPaint && w.painter is SnowPainter);
+
+  Future<int> ticksIn(WidgetTester tester, CountingCat cat, Duration span) async {
+    final before = cat.ticks;
+    await tester.pump(span);
+    return cat.ticks - before;
+  }
+
+  testWidgets('without the New Year theme no snow falls and rest stays at 8 frames a second', (tester) async {
+    final cat = CountingCat()..snowIn = 0;
+    await pumpStage(tester, cat: cat);
+    await tester.pump(const Duration(seconds: 1));
+    expect(cat.snow, isNull);
+    expect(snowPaint(), findsNothing);
+    expect(await ticksIn(tester, cat, const Duration(seconds: 1)), inInclusiveRange(7, 9));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('snow falls in its own layer at 20 frames a second, then rest goes back to 8', (tester) async {
+    theme.value = CatTheme.newYear;
+    final cat = CountingCat();
+    await pumpStage(tester, cat: cat);
+    await tester.pump(const Duration(seconds: 1));
+    expect(await ticksIn(tester, cat, const Duration(seconds: 1)), inInclusiveRange(7, 9));
+    cat.snowIn = 0;
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(cat.snow, isNotNull);
+    expect(cat.snowing, isTrue);
+    expect(snowPaint(), findsOneWidget);
+    expect(find.ancestor(of: snowPaint(), matching: find.byType(RepaintBoundary)), findsWidgets);
+    expect(find.ancestor(of: snowPaint(), matching: find.byType(IgnorePointer)), findsWidgets);
+    final paints = tester.widgetList<CustomPaint>(find.byType(CustomPaint)).toList();
+    expect(
+      paints.indexWhere((p) => p.painter is SnowPainter),
+      lessThan(paints.indexWhere((p) => p.painter is CatPainter)),
+    );
+    expect(await ticksIn(tester, cat, const Duration(seconds: 1)), inInclusiveRange(19, 21));
+    final first = painter(tester);
+    await tester.pump(const Duration(milliseconds: 50));
+    final second = painter(tester);
+    if (second.frame == first.frame && second.anim == first.anim) expect(second.shouldRepaint(first), isFalse);
+    cat.snow = Snowfall(random: Random(1), seconds: 0);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(cat.snow, isNull);
+    expect(cat.snowIn, inInclusiveRange(900, 1800));
+    expect(await ticksIn(tester, cat, const Duration(seconds: 1)), inInclusiveRange(7, 9));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('turning the theme off clears the snow and the tree at once', (tester) async {
+    theme.value = CatTheme.newYear;
+    final cat = CountingCat();
+    await pumpStage(tester, cat: cat);
+    cat.snow = Snowfall(random: Random(1), seconds: 100);
+    cat.tree = ChristmasTree(x: 600);
+    cat.startActivity(PlayWithTree());
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(treePaint(), findsOneWidget);
+    theme.value = CatTheme.normal;
+    await tester.pump();
+    expect(cat.snow, isNull);
+    expect(cat.tree, isNull);
+    expect(treePaint(), findsNothing);
+    expect(snowPaint(), findsNothing);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(cat.activity, isNot(isA<PlayWithTree>()));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('hiding and showing her again starts clean, with no snow or tree', (tester) async {
+    theme.value = CatTheme.newYear;
+    final cat = CountingCat();
+    await pumpStage(tester, cat: cat);
+    cat.snow = Snowfall(random: Random(1), seconds: 100);
+    cat.tree = ChristmasTree(x: 600);
+    cat.height = 200;
+    await tester.pump(const Duration(milliseconds: 100));
+    hidden.value = true;
+    await tester.pump(const Duration(seconds: 1));
+    hidden.value = false;
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(cat.snow, isNull);
+    expect(cat.tree, isNull);
+    expect(cat.height, 0);
+    expect(snowPaint(), findsNothing);
+    expect(treePaint(), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+}
+
+class CountingCat extends Cat {
+  CountingCat() : super(random: ScriptedRandom(), x: 150);
+
+  int ticks = 0;
+
+  @override
+  void update(double dt, CatWorld world) {
+    ticks++;
+    super.update(dt, world);
+  }
 }

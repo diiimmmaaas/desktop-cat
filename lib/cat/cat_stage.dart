@@ -16,6 +16,7 @@ import 'cat_painter.dart';
 import 'cat_world.dart';
 import 'ledges.dart';
 import 'mouse_painter.dart';
+import 'snow_painter.dart';
 import 'speech_bubble.dart';
 import 'tree_painter.dart';
 
@@ -48,10 +49,12 @@ class CatStage extends StatefulWidget {
 class _CatStageState extends State<CatStage> {
   static const _activeFrame = Duration(microseconds: 33333);
   static const _restFrame = Duration(milliseconds: 125);
+  static const _snowFrame = Duration(milliseconds: 50);
 
   late final Cat _cat = widget.cat ?? Cat(random: widget.random ?? Random());
   final _clock = Stopwatch()..start();
   Timer? _timer;
+  final _snowTick = ValueNotifier(0);
   Duration _frame = Duration.zero;
   Duration _lastTick = Duration.zero;
   Duration _lastUserActivity = Duration.zero;
@@ -69,7 +72,7 @@ class _CatStageState extends State<CatStage> {
     super.initState();
     widget.hidden.addListener(_onHiddenChanged);
     widget.theme.addListener(_onThemeChanged);
-    _cat.theme = widget.theme.value;
+    _cat.useTheme(widget.theme.value);
     if (!widget.hidden.value) _resume();
   }
 
@@ -94,6 +97,7 @@ class _CatStageState extends State<CatStage> {
     _cursorTracker.dispose();
     _windowWatcher.dispose();
     _timer?.cancel();
+    _snowTick.dispose();
     super.dispose();
   }
 
@@ -102,7 +106,8 @@ class _CatStageState extends State<CatStage> {
   }
 
   void _onThemeChanged() {
-    setState(() => _cat.theme = widget.theme.value);
+    setState(() => _cat.useTheme(widget.theme.value));
+    _pace();
   }
 
   void _pause() {
@@ -134,7 +139,7 @@ class _CatStageState extends State<CatStage> {
     _timer = Timer.periodic(frame, (_) => _onTick());
   }
 
-  void _pace() => _runAt(_cat.needsFastFrames ? _activeFrame : _restFrame);
+  void _pace() => _runAt(_cat.needsFastFrames ? _activeFrame : (_cat.snowing ? _snowFrame : _restFrame));
 
   void _onTick() {
     final now = _clock.elapsed;
@@ -143,6 +148,7 @@ class _CatStageState extends State<CatStage> {
     if (_area.isEmpty) return;
     _windowWatcher.rate = _cat.windowRate;
     setState(() => _cat.update(dt, _world()));
+    if (_cat.snowing) _snowTick.value++;
     _syncInteractive();
     _pace();
   }
@@ -218,6 +224,14 @@ class _CatStageState extends State<CatStage> {
       onPointerMove: (event) => _cursorTracker.reportHover(event.localPosition),
       child: Stack(
         children: [
+          if (_cat.snow case final snow?)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: RepaintBoundary(
+                  child: CustomPaint(painter: SnowPainter(snow, repaint: _snowTick)),
+                ),
+              ),
+            ),
           ?_treeLayer(),
           if (_cat.mouse case final mouse?)
             Positioned.fromRect(

@@ -8,6 +8,7 @@ import 'cat_world.dart';
 import 'christmas_tree.dart';
 import 'ledges.dart';
 import 'phrases.dart';
+import 'snowfall.dart';
 import 'toy_mouse.dart';
 import '../desktop/window_rate.dart';
 import '../theme/cat_theme.dart';
@@ -64,10 +65,13 @@ class Cat {
   Leap? pendingLeap;
   Stroll? _runUp;
   CatTheme theme = CatTheme.normal;
-  bool snowing = false;
+  Snowfall? snow;
+  double snowIn = 900;
   late Activity activity;
 
   bool get onLedge => ledgeId != null;
+
+  bool get snowing => snow != null;
 
   bool get reactsToWindows {
     final a = activity;
@@ -118,6 +122,7 @@ class Cat {
       huntIn -= step;
       treeIn -= step;
     }
+    _snowfall(step, world.area);
     final fir = tree;
     if (fir != null) {
       fir.update(step);
@@ -130,6 +135,29 @@ class Cat {
     }
     if (activity.update(this, world, step)) startActivity(nextActivity(world));
     _keepInside(world.area);
+  }
+
+  void _snowfall(double step, Size area) {
+    if (!theme.hasSnow) return;
+    final falling = snow;
+    if (falling == null) {
+      snowIn -= step;
+      if (snowIn <= 0) {
+        snow = Snowfall(random: Random(random.nextInt(1 << 32)), seconds: 60 + random.nextDouble() * 60);
+      }
+      return;
+    }
+    falling.update(step, area);
+    if (falling.isOver) {
+      snow = null;
+      snowIn = 900 + random.nextDouble() * 900;
+    }
+  }
+
+  void useTheme(CatTheme next) {
+    theme = next;
+    if (!next.hasTree) tree = null;
+    if (!next.hasSnow) snow = null;
   }
 
   void play(CatAnim next) {
@@ -314,6 +342,8 @@ class Cat {
     ledgeStillFor = 0;
     height = 0;
     mouse = null;
+    tree = null;
+    snow = null;
     speech = null;
     heartsFor = 0;
     _runUp = null;

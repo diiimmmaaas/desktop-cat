@@ -9,6 +9,7 @@ import 'ledges.dart';
 import 'phrases.dart';
 import 'toy_mouse.dart';
 import '../desktop/window_rate.dart';
+import '../theme/cat_theme.dart';
 
 class Cat {
   Cat({required this.random, this.x = 240}) {
@@ -59,6 +60,8 @@ class Cat {
   Rect? _ledgeRect;
   Leap? pendingLeap;
   Stroll? _runUp;
+  CatTheme theme = CatTheme.normal;
+  bool snowing = false;
   late Activity activity;
 
   bool get onLedge => ledgeId != null;
@@ -222,6 +225,8 @@ class Cat {
       uptime: world.uptime,
       sinceCareLine: last == null ? null : world.uptime - last,
       random: random,
+      themeLines: theme.lines,
+      snowing: snowing,
     );
     if (text == careLine) lastCareAt = world.uptime;
     return Talk(text, talkSeconds);

@@ -8,11 +8,16 @@ String pick({
   Duration uptime = const Duration(minutes: 10),
   Duration? sinceCare,
   double roll = 0.5,
+  List<String> themeLines = const [],
+  bool snowing = false,
+  List<double>? rolls,
 }) => pickPhrase(
   now: DateTime(2026, 12, 3, hour),
   uptime: uptime,
   sinceCareLine: sinceCare,
-  random: ScriptedRandom(doubles: [roll, 0.0]),
+  random: ScriptedRandom(doubles: rolls ?? [roll, 0.0]),
+  themeLines: themeLines,
+  snowing: snowing,
 );
 
 void main() {
@@ -37,5 +42,30 @@ void main() {
 
   test('afternoon is cat talk only', () {
     expect(catLines, contains(pick(hour: 16, roll: 0.2)));
+  });
+
+  test('a theme line about half the time', () {
+    expect(newYearLines, contains(pick(hour: 16, themeLines: newYearLines, rolls: [0.2, 0.0])));
+    expect(catLines, contains(pick(hour: 16, themeLines: newYearLines, rolls: [0.8, 0.0])));
+  });
+
+  test('snow line only while it snows', () {
+    final calm = {
+      for (var i = 0; i < 5; i++) pick(hour: 16, themeLines: newYearLines, rolls: [0.2, i / 5 + 0.01]),
+    };
+    expect(calm, isNot(contains(snowLine)));
+    expect(calm, unorderedEquals(newYearLines));
+    final snowy = {
+      for (var i = 0; i < 5; i++)
+        pick(hour: 16, themeLines: newYearLines, snowing: true, rolls: [0.2, i / 5 + 0.01]),
+    };
+    expect(snowy, unorderedEquals([...newYearLines, snowLine]));
+  });
+
+  test('care line still wins in a theme', () {
+    expect(
+      pick(hour: 16, uptime: const Duration(hours: 3), themeLines: newYearLines, rolls: [0.2, 0.0]),
+      careLine,
+    );
   });
 }

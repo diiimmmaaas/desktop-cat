@@ -2,6 +2,7 @@ import 'package:desktop_cat/cat/activities.dart';
 import 'package:desktop_cat/cat/cat.dart';
 import 'package:desktop_cat/cat/cat_world.dart';
 import 'package:desktop_cat/cat/phrases.dart';
+import 'package:desktop_cat/theme/cat_theme.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -27,6 +28,25 @@ void main() {
     expect(cat.speech, isNotNull);
     run(cat, 0.3);
     expect(cat.speech, isNull);
+  });
+
+  test('in the New Year theme the cat can say a New Year line', () {
+    final cat = Cat(random: ScriptedRandom(doubles: [0.5, 0.2, 0.0]))
+      ..theme = CatTheme.newYear
+      ..startActivity(Rest(0.05));
+    cat.talkIn = 0;
+    cat.update(0.1, world);
+    expect(newYearLines, contains(cat.speech));
+  });
+
+  test('the snow line needs snow', () {
+    final cat = Cat(random: ScriptedRandom(doubles: [0.5, 0.2, 0.99]))
+      ..theme = CatTheme.newYear
+      ..snowing = true
+      ..startActivity(Rest(0.05));
+    cat.talkIn = 0;
+    cat.update(0.1, world);
+    expect(cat.speech, snowLine);
   });
 
   test('talk countdown only runs while resting', () {

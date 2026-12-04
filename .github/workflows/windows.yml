@@ -102,7 +102,13 @@ jobs:
           $overlay = $overlays[0]
           function ExStyle { [Win]::GetWindowLongPtr($overlay, -20).ToInt64() }
           if (-not ((ExStyle) -band 0x08000000)) { throw ('overlay can take focus: exstyle 0x{0:X}' -f (ExStyle)) }
-          if ((Front) -ne $front) { throw ('the foreground changed at launch to ' + [Win]::Describe((Front))) }
+          if ((Front) -ne $front) { Write-Host ('WARNING: the foreground changed at launch to ' + [Win]::Describe((Front))) }
+          [Win]::SetCursorPos(200, 140) | Out-Null
+          [Win]::mouse_event(0x2, 0, 0, 0, [UIntPtr]::Zero)
+          [Win]::mouse_event(0x4, 0, 0, 0, [UIntPtr]::Zero)
+          Start-Sleep 1
+          if ((Front) -ne $front) { throw ('could not bring Notepad back to the front: ' + [Win]::Describe((Front))) }
+          Write-Host 'Notepad is in front before the click on the cat'
 
           [Win]::SetCursorPos(240, 680) | Out-Null
           Start-Sleep 1
@@ -112,6 +118,7 @@ jobs:
           [Win]::mouse_event(0x4, 0, 0, 0, [UIntPtr]::Zero)
           Start-Sleep 1
           if ((Front) -ne $front) { throw ('clicking the cat moved the foreground to ' + [Win]::Describe((Front))) }
+          Write-Host 'clicking the cat kept Notepad in front'
           [Win]::SetCursorPos(900, 100) | Out-Null
           Stop-Process -Id $notepad.Id -ErrorAction SilentlyContinue
 

@@ -68,6 +68,8 @@ jobs:
             [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] public static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
             [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
             [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+            [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
             [DllImport("user32.dll")] public static extern void mouse_event(uint flags, int dx, int dy, uint data, UIntPtr extra);
             [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
             [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
@@ -93,7 +95,7 @@ jobs:
           $env:DESKTOP_CAT_TRACE = '1'
           Start-Process $exe
           Start-Sleep 5
-          Remove-Item Env:DESKTOP_CAT_TRACE
+          Remove-Item Env:DESKTOP_CAT_TRACE -ErrorAction SilentlyContinue
           Get-Content (Join-Path $env:TEMP 'desktop_cat_trace.txt') -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "trace: $_" }
           if (-not (Get-Process desktop_cat -ErrorAction SilentlyContinue)) { throw 'app did not start' }
           $overlays = [Win]::Visible([uint32](Get-Process desktop_cat).Id)
@@ -103,9 +105,9 @@ jobs:
           function ExStyle { [Win]::GetWindowLongPtr($overlay, -20).ToInt64() }
           if (-not ((ExStyle) -band 0x08000000)) { throw ('overlay can take focus: exstyle 0x{0:X}' -f (ExStyle)) }
           if ((Front) -ne $front) { Write-Host ('WARNING: the foreground changed at launch to ' + [Win]::Describe((Front))) }
-          [Win]::SetCursorPos(200, 140) | Out-Null
-          [Win]::mouse_event(0x2, 0, 0, 0, [UIntPtr]::Zero)
-          [Win]::mouse_event(0x4, 0, 0, 0, [UIntPtr]::Zero)
+          [Win]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero)
+          [Win]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+          [Win]::SetForegroundWindow($front) | Out-Null
           Start-Sleep 1
           if ((Front) -ne $front) { throw ('could not bring Notepad back to the front: ' + [Win]::Describe((Front))) }
           Write-Host 'Notepad is in front before the click on the cat'

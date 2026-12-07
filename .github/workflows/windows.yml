@@ -74,6 +74,7 @@ jobs:
             [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
             [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
             [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+            [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint action, uint param, ref RECT r, uint winIni);
             public static string Describe(IntPtr h) {
               var name = new System.Text.StringBuilder(256); GetClassName(h, name, 256);
               RECT r; GetWindowRect(h, out r);
@@ -150,6 +151,29 @@ jobs:
           if (-not ((ExStyle) -band 0x20)) { throw 'the cat stayed picked up after being released over the taskbar, so the overlay blocks clicks' }
           Write-Host 'releasing the cat over the taskbar ended the drag'
           [Win]::SetCursorPos(900, 100) | Out-Null
+
+          function OverlayRect { $r = New-Object 'Win+RECT'; [Win]::GetWindowRect($overlay, [ref]$r) | Out-Null; $r }
+          function RectText($r) { '{0},{1} - {2},{3}' -f $r.Left, $r.Top, $r.Right, $r.Bottom }
+          function Near($a, $b) { [Math]::Abs($a.Left - $b.Left) -le 2 -and [Math]::Abs($a.Top - $b.Top) -le 2 -and [Math]::Abs($a.Right - $b.Right) -le 2 -and [Math]::Abs($a.Bottom - $b.Bottom) -le 2 }
+          function SetWorkArea($r, $label) {
+            if (-not [Win]::SystemParametersInfo(0x2F, 0, [ref]$r, 0x2)) { throw ('could not set the ' + $label + ' work area ' + (RectText $r)) }
+            for ($i = 0; $i -lt 25 -and -not (Near (OverlayRect) $r); $i++) { Start-Sleep -Milliseconds 200 }
+            if (-not (Near (OverlayRect) $r)) { throw ('the overlay did not follow the ' + $label + ' work area ' + (RectText $r) + ': ' + [Win]::Describe($overlay)) }
+            if ((Front) -ne $front) { throw ('the ' + $label + ' work area moved the foreground to ' + [Win]::Describe((Front))) }
+            if (-not ((ExStyle) -band 0x20)) { throw ('the overlay stopped letting clicks through on the ' + $label + ' work area: ' + [Win]::Describe($overlay)) }
+            Write-Host ('the overlay followed the ' + $label + ' work area ' + (RectText $r) + ' and still lets clicks through')
+          }
+          $original = New-Object 'Win+RECT'
+          if (-not [Win]::SystemParametersInfo(0x30, 0, [ref]$original, 0)) { throw 'could not read the work area' }
+          if (-not (Near (OverlayRect) $original)) { throw ('the overlay does not cover the work area ' + (RectText $original) + ': ' + [Win]::Describe($overlay)) }
+          if ((Front) -ne $front) { throw ('the drag moved the foreground to ' + [Win]::Describe((Front))) }
+          $shrunk = New-Object 'Win+RECT'
+          $shrunk.Left = $original.Left
+          $shrunk.Top = $original.Top
+          $shrunk.Right = $original.Right
+          $shrunk.Bottom = $original.Bottom - 100
+          SetWorkArea $shrunk 'shrunk'
+          SetWorkArea $original 'original'
           Stop-Process -Id $notepad.Id -ErrorAction SilentlyContinue
 
           Install

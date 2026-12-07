@@ -124,6 +124,29 @@ jobs:
           Start-Sleep 1
           if ((Front) -ne $front) { throw ('clicking the cat moved the foreground to ' + [Win]::Describe((Front))) }
           Write-Host 'clicking the cat kept Notepad in front'
+
+          $found = $false
+          foreach ($y in 690, 660) {
+            for ($x = 10; $x -lt 1020 -and -not $found; $x += 25) {
+              [Win]::SetCursorPos($x, $y) | Out-Null
+              Start-Sleep -Milliseconds 250
+              if (-not ((ExStyle) -band 0x20)) { $found = $true; $catX = $x; $catY = $y }
+            }
+            if ($found) { break }
+          }
+          if (-not $found) { throw 'the cursor never found the cat for the drag' }
+          [Win]::mouse_event(0x2, 0, 0, 0, [UIntPtr]::Zero)
+          for ($i = 1; $i -le 10; $i++) {
+            [Win]::SetCursorPos($catX, $catY + $i * 4) | Out-Null
+            Start-Sleep -Milliseconds 40
+          }
+          [Win]::SetCursorPos($catX, 755) | Out-Null
+          Start-Sleep -Milliseconds 300
+          [Win]::mouse_event(0x4, 0, 0, 0, [UIntPtr]::Zero)
+          [Win]::SetCursorPos(900, 100) | Out-Null
+          Start-Sleep 2
+          if (-not ((ExStyle) -band 0x20)) { throw 'the cat stayed picked up after being released over the taskbar, so the overlay blocks clicks' }
+          Write-Host 'releasing the cat over the taskbar ended the drag'
           [Win]::SetCursorPos(900, 100) | Out-Null
           Stop-Process -Id $notepad.Id -ErrorAction SilentlyContinue
 

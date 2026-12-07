@@ -201,6 +201,17 @@ void main() {
     expect(cat.height, 850);
   });
 
+  test('dropped from as high as she can be carried lands on a window starting 117 points from the top', () {
+    final w = worldWith([window(const Rect.fromLTWH(400, 117, 600, 300))]);
+    final cat = Cat(random: ScriptedRandom(), x: 600);
+    cat.pickUp();
+    cat.drag(const Offset(0, -2000), area);
+    cat.drop();
+    run(cat, 2, w);
+    expect(cat.ledgeId, 7);
+    expect(cat.height, area.height - 117);
+  });
+
   test('a stroll in progress follows a moving window', () {
     final w = worldWith([start]);
     final cat = standing(w)..startActivity(Stroll(800));

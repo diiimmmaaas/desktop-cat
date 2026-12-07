@@ -1,9 +1,10 @@
 import 'dart:ui';
 
 import '../desktop/desktop_window.dart';
+import 'cat_geometry.dart';
 
 const double minLedgeLength = 150.0;
-const double ledgeHeadroom = 144.0;
+const double ledgeHeadroom = (catFloorRow - catArtTop) * catScale;
 const double minLedgeLift = 60.0;
 
 class Ledge {

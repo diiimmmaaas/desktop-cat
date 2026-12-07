@@ -25,8 +25,6 @@ class OverlayWindow {
       ..isResizable = false
       ..isMovable = false;
     if (Platform.isWindows) window.isNonActivating = true;
-    final display = native.DisplayManager.instance.getPrimary();
-    if (display != null) window.bounds = display.workArea;
     if (Platform.isWindows) window.blur();
     return OverlayWindow._(window)..setInteractive(false);
   }
@@ -44,6 +42,10 @@ class OverlayWindow {
   Offset? cursorInWindow() {
     final cursor = native.DisplayManager.instance.getCursorPosition().toOffset();
     return cursor - _window.bounds.toRect().topLeft;
+  }
+
+  void moveTo(Rect workArea) {
+    _window.bounds = workArea.toNative();
   }
 
   void setVisible(bool visible) {

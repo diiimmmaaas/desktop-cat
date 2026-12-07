@@ -13,9 +13,9 @@ class MainFlutterWindow: NSWindow {
     let channel = FlutterMethodChannel(
       name: "desktop_cat/windows",
       binaryMessenger: flutterViewController.engine.binaryMessenger)
-    channel.setMethodCallHandler { call, result in
+    channel.setMethodCallHandler { [weak self] call, result in
       if call.method == "list" {
-        result(MainFlutterWindow.listWindows())
+        result(self?.listWindows() ?? [])
       } else {
         result(FlutterMethodNotImplemented)
       }
@@ -24,12 +24,15 @@ class MainFlutterWindow: NSWindow {
     super.awakeFromNib()
   }
 
-  private static func listWindows() -> [[String: Any]] {
+  private func listWindows() -> [[String: Any]] {
     let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
     guard let infos = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as NSArray? else {
       return []
     }
     let ownPid = Int(getpid())
+    let primaryHeight = NSScreen.screens.first?.frame.maxY ?? frame.maxY
+    let originLeft = Double(frame.minX)
+    let originTop = Double(primaryHeight - frame.maxY)
     var windows: [[String: Any]] = []
     for element in infos {
       guard let info = element as? NSDictionary,
@@ -43,8 +46,8 @@ class MainFlutterWindow: NSWindow {
       if bounds.width < 100 || bounds.height < 50 { continue }
       windows.append([
         "id": number,
-        "left": Double(bounds.minX),
-        "top": Double(bounds.minY),
+        "left": Double(bounds.minX) - originLeft,
+        "top": Double(bounds.minY) - originTop,
         "width": Double(bounds.width),
         "height": Double(bounds.height),
       ])

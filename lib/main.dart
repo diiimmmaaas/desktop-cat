@@ -18,7 +18,6 @@ import 'theme/theme_store.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final overlay = await OverlayWindow.attach();
-  final overlayBounds = overlay?.bounds;
   final hidden = ValueNotifier(false);
   hidden.addListener(() => overlay?.setVisible(!hidden.value));
   final autostart = Autostart(NativeLoginItem())..refresh();
@@ -57,7 +56,7 @@ Future<void> main() async {
           onCursor: onCursor,
         ),
         createWindowWatcher: (onWindows) => WindowWatcher(
-          fetch: overlayBounds == null ? () async => const [] : () => fetchDesktopWindows(overlayBounds),
+          fetch: overlay == null ? () async => const [] : fetchDesktopWindows,
           onWindows: onWindows,
         ),
       ),

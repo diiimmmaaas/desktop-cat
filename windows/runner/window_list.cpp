@@ -9,6 +9,7 @@ namespace {
 
 struct EnumState {
   double scale;
+  RECT origin;
   DWORD own_pid;
   flutter::EncodableList* out;
 };
@@ -58,8 +59,8 @@ BOOL CALLBACK Collect(HWND hwnd, LPARAM param) {
                                    sizeof(rect)))) {
     return TRUE;
   }
-  double left = rect.left / state->scale;
-  double top = rect.top / state->scale;
+  double left = (rect.left - state->origin.left) / state->scale;
+  double top = (rect.top - state->origin.top) / state->scale;
   double width = (rect.right - rect.left) / state->scale;
   double height = (rect.bottom - rect.top) / state->scale;
   if (width < 100 || height < 50) {
@@ -84,8 +85,10 @@ flutter::EncodableList ListDesktopWindows(HWND flutter_window) {
   if (dpi == 0) {
     dpi = 96;
   }
+  RECT origin = {};
+  GetWindowRect(flutter_window, &origin);
   flutter::EncodableList list;
-  EnumState state{dpi / 96.0, GetCurrentProcessId(), &list};
+  EnumState state{dpi / 96.0, origin, GetCurrentProcessId(), &list};
   EnumWindows(Collect, reinterpret_cast<LPARAM>(&state));
   return list;
 }

@@ -50,15 +50,16 @@ Screen? screenAt(List<Screen> screens, Offset point) {
 
 Screen pickHome(List<Screen> screens, SavedScreen? saved) {
   if (saved != null) {
-    for (final match in [
-      (Screen s) => s.name == saved.name && s.bounds == saved.bounds,
-      (Screen s) => s.bounds == saved.bounds,
-      (Screen s) => s.name == saved.name,
-    ]) {
-      for (final screen in screens) {
-        if (match(screen)) return screen;
-      }
-    }
+    final home =
+        screens.where((s) => s.name == saved.name && s.bounds == saved.bounds).firstOrNull ??
+        onlyMatch(screens, (s) => s.bounds == saved.bounds) ??
+        onlyMatch(screens, (s) => s.name == saved.name);
+    if (home != null) return home;
   }
   return screens.firstWhere((s) => s.isPrimary, orElse: () => screens.first);
+}
+
+Screen? onlyMatch(List<Screen> screens, bool Function(Screen) test) {
+  final matches = screens.where(test).take(2).toList();
+  return matches.length == 1 ? matches.single : null;
 }

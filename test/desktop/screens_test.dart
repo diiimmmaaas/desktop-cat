@@ -55,6 +55,49 @@ void main() {
       expect(pickHome([laptop, twin, dell], SavedScreen(name: 'dell', bounds: dell.bounds)), dell);
     });
 
+    test('skips a name shared by two screens and falls back to the primary', () {
+      const left = Screen(
+        name: 'dell',
+        bounds: Rect.fromLTWH(-1920, 0, 1920, 1080),
+        workArea: Rect.fromLTWH(-1920, 0, 1920, 1040),
+        scale: 1,
+        isPrimary: false,
+      );
+      const saved = SavedScreen(name: 'dell', bounds: Rect.fromLTWH(0, 0, 10, 10));
+      expect(pickHome([left, dell, laptop], saved), laptop);
+    });
+
+    test('skips a name shared by two screens and matches the bounds', () {
+      const left = Screen(
+        name: 'dell',
+        bounds: Rect.fromLTWH(-1920, 0, 1920, 1080),
+        workArea: Rect.fromLTWH(-1920, 0, 1920, 1040),
+        scale: 1,
+        isPrimary: false,
+      );
+      const renamed = Screen(
+        name: 'dell 2',
+        bounds: Rect.fromLTWH(4000, 0, 1920, 1080),
+        workArea: Rect.fromLTWH(4000, 0, 1920, 1040),
+        scale: 1,
+        isPrimary: false,
+      );
+      final saved = SavedScreen(name: 'dell', bounds: renamed.bounds);
+      expect(pickHome([left, dell, laptop, renamed], saved), renamed);
+    });
+
+    test('skips bounds shared by two screens and matches a unique name', () {
+      const mirror = Screen(
+        name: 'mirror',
+        bounds: Rect.fromLTWH(0, 0, 1440, 900),
+        workArea: Rect.fromLTWH(0, 0, 1440, 900),
+        scale: 1,
+        isPrimary: false,
+      );
+      const saved = SavedScreen(name: 'dell', bounds: Rect.fromLTWH(0, 0, 1440, 900));
+      expect(pickHome([mirror, laptop, dell], saved), dell);
+    });
+
     test('falls back to the primary for an unknown screen', () {
       const saved = SavedScreen(name: 'gone', bounds: Rect.fromLTWH(5, 5, 5, 5));
       expect(pickHome([dell, laptop], saved), laptop);

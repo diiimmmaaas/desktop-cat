@@ -29,6 +29,7 @@ Future<void> main() async {
       screens: _screens,
       cursor: () => native.DisplayManager.instance.getCursorPosition().toOffset(),
       moveOverlay: overlay.moveTo,
+      overlayBounds: () => overlay.bounds,
       store: PrefsScreenStore(),
     );
     await screenKeeper.start();

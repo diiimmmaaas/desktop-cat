@@ -36,13 +36,25 @@ void main() {
   late List<Screen> screens;
   late Offset cursor;
   late List<Rect> moved;
+  late Rect overlay;
   late _MemoryStore store;
   late ScreenKeeper keeper;
   late int notifications;
 
+  ScreenKeeper keeperWith(ScreenStore store) => ScreenKeeper(
+    screens: () => screens,
+    cursor: () => cursor,
+    moveOverlay: (workArea) {
+      moved.add(workArea);
+      overlay = workArea;
+    },
+    overlayBounds: () => overlay,
+    store: store,
+  );
+
   Future<void> startOn(Screen home) async {
     store = _MemoryStore(SavedScreen(name: home.name, bounds: home.bounds));
-    keeper = ScreenKeeper(screens: () => screens, cursor: () => cursor, moveOverlay: moved.add, store: store);
+    keeper = keeperWith(store);
     keeper.addListener(() => notifications++);
     await keeper.start();
     moved.clear();
@@ -53,12 +65,13 @@ void main() {
     screens = [laptop, dell];
     cursor = Offset.zero;
     moved = [];
+    overlay = Rect.zero;
     notifications = 0;
   });
 
   test('start picks the saved screen and moves the overlay there', () async {
     store = _MemoryStore(SavedScreen(name: 'dell', bounds: dell.bounds));
-    keeper = ScreenKeeper(screens: () => screens, cursor: () => cursor, moveOverlay: moved.add, store: store);
+    keeper = keeperWith(store);
     await keeper.start();
     expect(keeper.current, dell);
     expect(moved, [dell.workArea]);
@@ -66,7 +79,7 @@ void main() {
   });
 
   test('start treats a failing load as no saved screen', () async {
-    keeper = ScreenKeeper(screens: () => screens, cursor: () => cursor, moveOverlay: moved.add, store: _FailingStore());
+    keeper = keeperWith(_FailingStore());
     await keeper.start();
     expect(keeper.current, laptop);
     expect(moved, [laptop.workArea]);
@@ -95,7 +108,7 @@ void main() {
 
   test('release over another screen survives a failing save', () async {
     await startOn(laptop);
-    keeper = ScreenKeeper(screens: () => screens, cursor: () => cursor, moveOverlay: moved.add, store: _FailingStore());
+    keeper = keeperWith(_FailingStore());
     await keeper.start();
     moved.clear();
     cursor = const Offset(2000, 500);
@@ -175,6 +188,97 @@ void main() {
     expect(notifications, 0);
     expect(moved, isEmpty);
     expect(keeper.current, dell);
+  });
+
+  test('an overlay found off her work area is moved back and notifies once', () async {
+    await startOn(dell);
+    overlay = const Rect.fromLTWH(0, 0, 1024, 768);
+    keeper.displaysChanged();
+    expect(notifications, 1);
+    expect(moved, [dell.workArea]);
+    expect(keeper.current, dell);
+  });
+
+  test('an overlay within 2 px of her work area is left alone when nothing changed', () async {
+    await startOn(dell);
+    overlay = Rect.fromLTRB(
+      dell.workArea.left + 2,
+      dell.workArea.top - 2,
+      dell.workArea.right - 1.5,
+      dell.workArea.bottom + 2,
+    );
+    keeper.displaysChanged();
+    expect(notifications, 0);
+    expect(moved, isEmpty);
+    expect(keeper.current, dell);
+  });
+
+  test('two screens sharing her name and neither with her bounds send her to the primary', () async {
+    await startOn(dell);
+    const left = Screen(
+      name: 'dell',
+      bounds: Rect.fromLTWH(-1920, 0, 1920, 1080),
+      workArea: Rect.fromLTWH(-1920, 0, 1920, 1040),
+      scale: 1,
+      isPrimary: false,
+    );
+    const right = Screen(
+      name: 'dell',
+      bounds: Rect.fromLTWH(1440, 0, 1920, 1080),
+      workArea: Rect.fromLTWH(1440, 0, 1920, 1040),
+      scale: 1,
+      isPrimary: false,
+    );
+    screens = [left, right, laptop];
+    keeper.displaysChanged();
+    expect(notifications, 1);
+    expect(keeper.current, laptop);
+    expect(moved, [laptop.workArea]);
+  });
+
+  test('two screens sharing her name fall back to the one with her bounds', () async {
+    await startOn(dell);
+    const left = Screen(
+      name: 'dell',
+      bounds: Rect.fromLTWH(-1920, 0, 1920, 1080),
+      workArea: Rect.fromLTWH(-1920, 0, 1920, 1040),
+      scale: 1,
+      isPrimary: false,
+    );
+    const below = Screen(
+      name: 'dell',
+      bounds: Rect.fromLTWH(0, 900, 1920, 1080),
+      workArea: Rect.fromLTWH(0, 900, 1920, 1040),
+      scale: 1,
+      isPrimary: false,
+    );
+    const renamed = Screen(
+      name: 'dell 2',
+      bounds: Rect.fromLTWH(1440, -200, 2560, 1440),
+      workArea: Rect.fromLTWH(1440, -200, 2560, 1300),
+      scale: 1.5,
+      isPrimary: false,
+    );
+    screens = [left, below, laptop, renamed];
+    keeper.displaysChanged();
+    expect(keeper.current, renamed);
+    expect(moved, [renamed.workArea]);
+  });
+
+  test('a renamed monitor with her bounds is still hers', () async {
+    await startOn(dell);
+    const renamed = Screen(
+      name: 'dell 2',
+      bounds: Rect.fromLTWH(1440, -200, 2560, 1440),
+      workArea: Rect.fromLTWH(1440, -200, 2560, 1300),
+      scale: 1.5,
+      isPrimary: false,
+    );
+    screens = [laptop, renamed];
+    keeper.displaysChanged();
+    expect(notifications, 1);
+    expect(keeper.current, renamed);
+    expect(moved, [renamed.workArea]);
   });
 }
 

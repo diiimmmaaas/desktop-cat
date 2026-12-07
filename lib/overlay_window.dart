@@ -37,9 +37,11 @@ class OverlayWindow {
 
   bool get forwardsMouseMoves => _window.isMouseMoveForwardingEnabled;
 
+  Rect get bounds => _window.bounds.toRect();
+
   Offset? cursorInWindow() {
     final cursor = native.DisplayManager.instance.getCursorPosition().toOffset();
-    return cursor - _window.bounds.toRect().topLeft;
+    return cursor - bounds.topLeft;
   }
 
   void moveTo(Rect workArea) {

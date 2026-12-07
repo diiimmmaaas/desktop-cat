@@ -14,11 +14,18 @@ class ScreenHop {
 }
 
 class ScreenKeeper extends ChangeNotifier {
-  ScreenKeeper({required this.screens, required this.cursor, required this.moveOverlay, required this.store});
+  ScreenKeeper({
+    required this.screens,
+    required this.cursor,
+    required this.moveOverlay,
+    required this.overlayBounds,
+    required this.store,
+  });
 
   final List<Screen> Function() screens;
   final Offset Function() cursor;
   final void Function(Rect workArea) moveOverlay;
+  final Rect Function() overlayBounds;
   final ScreenStore store;
 
   late Screen _current;
@@ -53,28 +60,28 @@ class ScreenKeeper extends ChangeNotifier {
     if (all.isEmpty) return;
     final mine = _findCurrent(all);
     if (mine == null) {
-      _current = pickHome(all, null);
-      moveOverlay(_current.workArea);
-      notifyListeners();
-      return;
-    }
-    if (mine.workArea != _current.workArea || mine.bounds != _current.bounds || mine.scale != _current.scale) {
-      _current = mine;
-      moveOverlay(mine.workArea);
-      notifyListeners();
+      _refit(pickHome(all, null));
+    } else if (mine.workArea != _current.workArea || mine.bounds != _current.bounds || mine.scale != _current.scale) {
+      _refit(mine);
+    } else if (!_near(overlayBounds(), _current.workArea)) {
+      _refit(_current);
     }
   }
 
-  Screen? _findCurrent(List<Screen> screens) {
-    for (final match in [
-      (Screen s) => s.name == _current.name && s.bounds == _current.bounds,
-      (Screen s) => s.name == _current.name,
-      (Screen s) => s.bounds == _current.bounds,
-    ]) {
-      for (final screen in screens) {
-        if (match(screen)) return screen;
-      }
-    }
-    return null;
+  void _refit(Screen screen) {
+    _current = screen;
+    moveOverlay(screen.workArea);
+    notifyListeners();
   }
+
+  bool _near(Rect a, Rect b) =>
+      (a.left - b.left).abs() <= 2 &&
+      (a.top - b.top).abs() <= 2 &&
+      (a.right - b.right).abs() <= 2 &&
+      (a.bottom - b.bottom).abs() <= 2;
+
+  Screen? _findCurrent(List<Screen> screens) =>
+      screens.where((s) => s.name == _current.name && s.bounds == _current.bounds).firstOrNull ??
+      onlyMatch(screens, (s) => s.name == _current.name) ??
+      onlyMatch(screens, (s) => s.bounds == _current.bounds);
 }

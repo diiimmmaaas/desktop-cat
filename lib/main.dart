@@ -24,7 +24,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final overlay = await OverlayWindow.attach();
   ScreenKeeper? keeper;
-  if (overlay != null) {
+  if (overlay != null && _screens().isNotEmpty) {
     final screenKeeper = ScreenKeeper(
       screens: _screens,
       cursor: () => native.DisplayManager.instance.getCursorPosition().toOffset(),

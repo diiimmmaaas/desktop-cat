@@ -91,7 +91,7 @@ jobs:
           }
           "@
           function Front { [Win]::GetForegroundWindow() }
-          $notepad = Start-Process notepad -PassThru
+          $notepad = Start-Process notepad -WindowStyle Maximized -PassThru
           Start-Sleep 2
           $front = Front
           Write-Host ('foreground before launch: ' + [Win]::Describe($front))

@@ -20,6 +20,13 @@ class MainFlutterWindow: NSWindow {
         result(FlutterMethodNotImplemented)
       }
     }
+    NotificationCenter.default.addObserver(
+      forName: NSApplication.didChangeScreenParametersNotification,
+      object: nil,
+      queue: .main
+    ) { _ in
+      channel.invokeMethod("displaysChanged", arguments: nil)
+    }
 
     super.awakeFromNib()
   }

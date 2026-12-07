@@ -87,7 +87,22 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     case WM_FONTCHANGE:
       flutter_controller_->engine()->ReloadSystemFonts();
       break;
+    case WM_DISPLAYCHANGE:
+    case WM_DPICHANGED:
+      NotifyDisplaysChanged();
+      break;
+    case WM_SETTINGCHANGE:
+      if (wparam == SPI_SETWORKAREA) {
+        NotifyDisplaysChanged();
+      }
+      break;
   }
 
   return Win32Window::MessageHandler(hwnd, message, wparam, lparam);
+}
+
+void FlutterWindow::NotifyDisplaysChanged() {
+  if (windows_channel_) {
+    windows_channel_->InvokeMethod("displaysChanged", nullptr);
+  }
 }

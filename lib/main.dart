@@ -3,10 +3,15 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:nativeapi/nativeapi.dart' as native;
+import 'package:window_manager/window_manager.dart';
 
 import 'app/autostart.dart';
 import 'app/tray_menu.dart';
 import 'cat/cat_stage.dart';
+import 'desktop/screen_keeper.dart';
+import 'desktop/screen_store.dart';
+import 'desktop/screens.dart';
 import 'desktop/window_channel.dart';
 import 'desktop/window_watcher.dart';
 import 'input/cursor_tracker.dart';
@@ -18,6 +23,20 @@ import 'theme/theme_store.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final overlay = await OverlayWindow.attach();
+  ScreenKeeper? keeper;
+  if (overlay != null) {
+    final screenKeeper = ScreenKeeper(
+      screens: _screens,
+      cursor: () => native.DisplayManager.instance.getCursorPosition().toOffset(),
+      moveOverlay: overlay.moveTo,
+      store: PrefsScreenStore(),
+    );
+    await screenKeeper.start();
+    const MethodChannel('desktop_cat/windows').setMethodCallHandler((call) async {
+      if (call.method == 'displaysChanged') screenKeeper.displaysChanged();
+    });
+    keeper = screenKeeper;
+  }
   final hidden = ValueNotifier(false);
   hidden.addListener(() => overlay?.setVisible(!hidden.value));
   final autostart = Autostart(NativeLoginItem())..refresh();
@@ -59,7 +78,20 @@ Future<void> main() async {
           fetch: overlay == null ? () async => const [] : fetchDesktopWindows,
           onWindows: onWindows,
         ),
+        onRelease: keeper?.release,
+        relocated: keeper,
       ),
     ),
   );
 }
+
+List<Screen> _screens() => [
+  for (final display in native.DisplayManager.instance.getAll())
+    Screen(
+      name: display.name ?? '',
+      bounds: display.position.toOffset() & display.size.toSize(),
+      workArea: display.workArea.toRect(),
+      scale: display.scaleFactor,
+      isPrimary: display.isPrimary,
+    ),
+];

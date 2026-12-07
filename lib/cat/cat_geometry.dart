@@ -11,6 +11,7 @@ const catHitBoxLeft = Rect.fromLTRB(20, 16, 58, 48);
 const catArtBox = Rect.fromLTRB(catArtLeft, catArtTop, catArtRight, catArtBottom);
 
 const catHalfBody = 57.0;
+const catGrabLift = (catFloorRow - 32) * catScale;
 
 double get catHalfWidth => catFrame.width * catScale / 2;
 

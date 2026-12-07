@@ -165,6 +165,36 @@ void main() {
     expect(cat.x, 300);
   });
 
+  test('arriveAt puts her under the cursor and lets her fall', () {
+    final cat = Cat(random: ScriptedRandom(), x: 300)..spawnMouse(const Size(1000, 800));
+    cat.ledgeId = 7;
+    cat.speech = 'мяу';
+    cat.heartsFor = 1;
+    cat.startActivity(Held());
+    cat.arriveAt(const Offset(560, 700), const Size(2560, 1400));
+    expect(cat.x, 560);
+    expect(cat.height, 1400 - 700 - 48);
+    expect(cat.activity, isA<Fall>());
+    expect(cat.onLedge, isFalse);
+    expect(cat.mouse, isNull);
+    expect(cat.tree, isNull);
+    expect(cat.snow, isNull);
+    expect(cat.speech, isNull);
+    expect(cat.heartsFor, 0);
+  });
+
+  test('arriveAt keeps her inside', () {
+    final cat = Cat(random: ScriptedRandom(), x: 300)..startActivity(Held());
+    cat.arriveAt(const Offset(2559, 1399), const Size(2560, 1400));
+    expect(cat.x, 2560 - catHalfBody);
+    expect(cat.height, 0);
+    expect(cat.activity, isA<Fall>());
+  });
+
+  test('the grab lift is from her paws to the middle of the hit box', () {
+    expect(catGrabLift, 48);
+  });
+
   test('settle takes the cat off a ledge', () {
     final cat = Cat(random: ScriptedRandom(), x: 300);
     cat.ledgeId = 7;

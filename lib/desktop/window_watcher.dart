@@ -10,7 +10,7 @@ class WindowWatcher {
   final void Function(List<DesktopWindow>) onWindows;
   Timer? _timer;
   WindowRate _rate = WindowRate.idle;
-  bool _fetching = false;
+  int? _fetchingRun;
   bool _reportedFailure = false;
   bool _disposed = false;
   int _run = 0;
@@ -35,16 +35,16 @@ class WindowWatcher {
   }
 
   Future<void> _poll() async {
-    if (_fetching) return;
-    _fetching = true;
     final run = _run;
+    if (_fetchingRun == run) return;
+    _fetchingRun = run;
     List<DesktopWindow>? windows;
     try {
       windows = await fetch();
     } catch (_) {
       windows = null;
     } finally {
-      _fetching = false;
+      if (_fetchingRun == run) _fetchingRun = null;
     }
     if (_disposed || run != _run) return;
     if (windows != null) {
@@ -54,6 +54,11 @@ class WindowWatcher {
       _reportedFailure = true;
       onWindows(const []);
     }
+  }
+
+  void refresh() {
+    _run++;
+    if (_timer != null) _poll();
   }
 
   void stop() {

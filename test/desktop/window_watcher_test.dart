@@ -201,4 +201,46 @@ void main() {
       watcher.dispose();
     });
   });
+
+  test('refresh polls at once and drops the fetch in flight', () {
+    fakeAsync((async) {
+      final slow = Completer<List<DesktopWindow>>();
+      final fresh = DesktopWindow(2, const Rect.fromLTWH(0, 0, 20, 20));
+      var calls = 0;
+      final reported = <List<DesktopWindow>>[];
+      final watcher = WindowWatcher(
+        fetch: () => ++calls == 1 ? slow.future : Future.value([fresh]),
+        onWindows: reported.add,
+      )..start();
+      watcher.refresh();
+      expect(calls, 2);
+      async.flushMicrotasks();
+      expect(reported, [
+        [fresh],
+      ]);
+      slow.complete([win]);
+      async.flushMicrotasks();
+      expect(reported, [
+        [fresh],
+      ]);
+      watcher.dispose();
+    });
+  });
+
+  test('refresh does nothing before start', () {
+    fakeAsync((async) {
+      var calls = 0;
+      final watcher = WindowWatcher(
+        fetch: () async {
+          calls++;
+          return [win];
+        },
+        onWindows: (_) {},
+      );
+      watcher.refresh();
+      async.elapse(const Duration(seconds: 2));
+      expect(calls, 0);
+      watcher.dispose();
+    });
+  });
 }

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../desktop/desktop_window.dart';
+import '../desktop/screen_keeper.dart';
 import '../desktop/window_watcher.dart';
 import '../input/click_capture.dart';
 import '../input/cursor_tracker.dart';
@@ -31,6 +32,8 @@ class CatStage extends StatefulWidget {
     required this.createWindowWatcher,
     this.random,
     this.cat,
+    this.onRelease,
+    this.relocated,
   });
 
   final SpriteLibrary sprites;
@@ -41,6 +44,8 @@ class CatStage extends StatefulWidget {
   final WindowWatcher Function(void Function(List<DesktopWindow>) onWindows) createWindowWatcher;
   final Random? random;
   final Cat? cat;
+  final ScreenHop? Function()? onRelease;
+  final Listenable? relocated;
 
   @override
   State<CatStage> createState() => _CatStageState();
@@ -50,6 +55,7 @@ class _CatStageState extends State<CatStage> {
   static const _activeFrame = Duration(microseconds: 33333);
   static const _restFrame = Duration(milliseconds: 125);
   static const _snowFrame = Duration(milliseconds: 50);
+  static const _areaWait = Duration(milliseconds: 500);
 
   late final Cat _cat = widget.cat ?? Cat(random: widget.random ?? Random());
   final _clock = Stopwatch()..start();
@@ -59,6 +65,8 @@ class _CatStageState extends State<CatStage> {
   Duration _lastTick = Duration.zero;
   Duration _lastUserActivity = Duration.zero;
   Size _area = Size.zero;
+  Size? _awaitingArea;
+  Timer? _areaTimer;
   List<DesktopWindow> _windows = const [];
   List<Ledge> _ledges = const [];
   Offset? _cursor;
@@ -72,6 +80,7 @@ class _CatStageState extends State<CatStage> {
     super.initState();
     widget.hidden.addListener(_onHiddenChanged);
     widget.theme.addListener(_onThemeChanged);
+    widget.relocated?.addListener(_onRelocated);
     _cat.useTheme(widget.theme.value);
     if (!widget.hidden.value) _resume();
   }
@@ -84,6 +93,10 @@ class _CatStageState extends State<CatStage> {
       widget.theme.addListener(_onThemeChanged);
       _onThemeChanged();
     }
+    if (oldWidget.relocated != widget.relocated) {
+      oldWidget.relocated?.removeListener(_onRelocated);
+      widget.relocated?.addListener(_onRelocated);
+    }
     if (oldWidget.hidden == widget.hidden) return;
     oldWidget.hidden.removeListener(_onHiddenChanged);
     widget.hidden.addListener(_onHiddenChanged);
@@ -94,9 +107,11 @@ class _CatStageState extends State<CatStage> {
   void dispose() {
     widget.hidden.removeListener(_onHiddenChanged);
     widget.theme.removeListener(_onThemeChanged);
+    widget.relocated?.removeListener(_onRelocated);
     _cursorTracker.dispose();
     _windowWatcher.dispose();
     _timer?.cancel();
+    _areaTimer?.cancel();
     _snowTick.dispose();
     super.dispose();
   }
@@ -110,12 +125,45 @@ class _CatStageState extends State<CatStage> {
     if (_timer != null) _pace();
   }
 
+  void _onRelocated() {
+    setState(_cat.settle);
+    _forgetWindows();
+  }
+
+  void _forgetWindows() {
+    _windows = const [];
+    _ledges = const [];
+    _windowWatcher.refresh();
+  }
+
+  void _hop(ScreenHop hop) {
+    _cat.arriveAt(hop.cursor, hop.area);
+    _area = hop.area;
+    _awaitingArea = hop.area;
+    _cursor = hop.cursor;
+    _areaTimer?.cancel();
+    _areaTimer = Timer(_areaWait, () => setState(_stopAwaitingArea));
+    _forgetWindows();
+  }
+
+  void _stopAwaitingArea() {
+    _awaitingArea = null;
+    _areaTimer?.cancel();
+    _areaTimer = null;
+  }
+
+  bool _isAwaited(Size area) {
+    final awaited = _awaitingArea!;
+    return (area.width - awaited.width).abs() <= 2 && (area.height - awaited.height).abs() <= 2;
+  }
+
   void _pause() {
     if (_timer == null) return;
     _timer!.cancel();
     _timer = null;
     _cursorTracker.stop();
     _windowWatcher.stop();
+    _stopAwaitingArea();
     _dragging = false;
     if (_interactive != false) widget.onInteractiveChanged(false);
     _interactive = false;
@@ -145,7 +193,7 @@ class _CatStageState extends State<CatStage> {
     final now = _clock.elapsed;
     final dt = (now - _lastTick).inMicroseconds / 1e6;
     _lastTick = now;
-    if (_area.isEmpty) return;
+    if (_area.isEmpty || _awaitingArea != null) return;
     _windowWatcher.rate = _cat.windowRate;
     setState(() => _cat.update(dt, _world()));
     if (_cat.snowing) _snowTick.value++;
@@ -215,7 +263,8 @@ class _CatStageState extends State<CatStage> {
   Widget build(BuildContext context) {
     if (_timer == null) return const SizedBox.shrink();
     final area = MediaQuery.sizeOf(context);
-    if (area != _area) {
+    if (_awaitingArea != null && _isAwaited(area)) _stopAwaitingArea();
+    if (_awaitingArea == null && area != _area) {
       _area = area;
       _ledges = visibleLedges(_windows, _area);
     }
@@ -289,7 +338,12 @@ class _CatStageState extends State<CatStage> {
                 onPanUpdate: (details) => _act(() => _cat.drag(details.delta, _area)),
                 onPanEnd: (_) => _act(() {
                   _dragging = false;
-                  _cat.drop();
+                  final hop = widget.onRelease?.call();
+                  if (hop == null) {
+                    _cat.drop();
+                  } else {
+                    _hop(hop);
+                  }
                 }),
                 onPanCancel: () => _act(() {
                   _dragging = false;

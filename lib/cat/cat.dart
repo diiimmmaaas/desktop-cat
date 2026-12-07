@@ -335,22 +335,34 @@ class Cat {
   }
 
   void settle() {
+    _clearScene();
+    height = 0;
+    startActivity(Rest(2));
+    anim = CatAnim.idle;
+    animTime = 0;
+    fadingFrom = null;
+  }
+
+  void arriveAt(Offset cursor, Size area) {
+    _clearScene();
+    x = cursor.dx;
+    height = area.height - cursor.dy - catGrabLift;
+    _keepInside(area);
+    startActivity(Fall());
+  }
+
+  void _clearScene() {
     ledgeId = null;
     _ledgeRect = null;
     ledgeTimeLeft = 0;
     ledgeMovedFor = 0;
     ledgeStillFor = 0;
-    height = 0;
     mouse = null;
     tree = null;
     snow = null;
     speech = null;
     heartsFor = 0;
     _runUp = null;
-    startActivity(Rest(2));
-    anim = CatAnim.idle;
-    animTime = 0;
-    fadingFrom = null;
   }
 
   void standOn(Ledge ledge, CatWorld world, {double? stay}) {

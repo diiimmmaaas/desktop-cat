@@ -10,7 +10,9 @@ import 'package:desktop_cat/cat/cat_world.dart';
 
 import 'dart:math';
 
+import 'package:desktop_cat/cat/cat_geometry.dart';
 import 'package:desktop_cat/cat/cat_stage.dart';
+import 'package:desktop_cat/desktop/screen_keeper.dart';
 import 'package:desktop_cat/desktop/window_watcher.dart';
 import 'package:desktop_cat/input/cursor_tracker.dart';
 import 'package:desktop_cat/sprites/sprite_library.dart';
@@ -29,7 +31,12 @@ void main() {
   late ValueNotifier<bool> hidden;
   late ValueNotifier<CatTheme> theme;
 
-  Future<void> pumpStage(WidgetTester tester, {Cat? cat}) async {
+  Future<void> pumpStage(
+    WidgetTester tester, {
+    Cat? cat,
+    ScreenHop? Function()? onRelease,
+    Listenable? relocated,
+  }) async {
     sprites = (await tester.runAsync(() => SpriteLibrary.load(rootBundle, theme: theme.value)))!;
     await tester.pumpWidget(
       Directionality(
@@ -40,6 +47,8 @@ void main() {
           theme: theme,
           random: ScriptedRandom(),
           cat: cat,
+          onRelease: onRelease,
+          relocated: relocated,
           onInteractiveChanged: interactive.add,
           createCursorTracker: (onCursor) =>
               CursorTracker(forwardsMouseMoves: true, poll: () => null, onCursor: onCursor),
@@ -308,6 +317,103 @@ void main() {
       cat.mouse = ToyMouse(x: 700, direction: 1, random: ScriptedRandom());
       await tester.pump(const Duration(milliseconds: 100));
       await carryUp(tester, cat, midway: () => cat.mouse = null);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+
+  group('another screen', () {
+    const hop = ScreenHop(cursor: Offset(1000, 300), area: Size(1600, 1000));
+
+    Future<TestGesture> pickUp(WidgetTester tester) async {
+      final gesture = await tester.startGesture(tester.getRect(catPaint()).center, kind: PointerDeviceKind.mouse);
+      for (var i = 0; i < 3; i++) {
+        await gesture.moveBy(const Offset(0, -10));
+        await tester.pump(const Duration(milliseconds: 34));
+      }
+      return gesture;
+    }
+
+    testWidgets('releasing over another screen hands her over', (tester) async {
+      final cat = Cat(random: ScriptedRandom());
+      await pumpStage(tester, cat: cat, onRelease: () => hop);
+      await tester.pump(const Duration(milliseconds: 100));
+      final gesture = await pickUp(tester);
+      final before = fetches;
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 34));
+      expect(cat.activity, isA<Fall>());
+      expect(cat.x, 1000);
+      expect(tester.getRect(catPaint()), catFrameRect(x: cat.x, height: cat.height, area: hop.area));
+      expect(fetches, greaterThan(before));
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('the stage waits at most 500 ms for the new size', (tester) async {
+      final cat = Cat(random: ScriptedRandom());
+      await pumpStage(tester, cat: cat, onRelease: () => hop);
+      await tester.pump(const Duration(milliseconds: 100));
+      final gesture = await pickUp(tester);
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(cat.x, 1000);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(cat.x, 800 - catHalfBody);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('the stage goes on as soon as the new size arrives', (tester) async {
+      final cat = CountingCat();
+      await pumpStage(tester, cat: cat, onRelease: () => hop);
+      await tester.pump(const Duration(milliseconds: 100));
+      final gesture = await pickUp(tester);
+      await gesture.up();
+      expect(await ticksIn(tester, cat, const Duration(milliseconds: 100)), 0);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1601, 999);
+      addTearDown(tester.view.reset);
+      await tester.pump();
+      expect(await ticksIn(tester, cat, const Duration(milliseconds: 100)), greaterThan(0));
+      expect(cat.x, 1000);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('releasing over her own screen drops her as before', (tester) async {
+      final cat = Cat(random: ScriptedRandom());
+      await pumpStage(tester, cat: cat, onRelease: () => null);
+      await tester.pump(const Duration(milliseconds: 100));
+      final gesture = await pickUp(tester);
+      final x = cat.x;
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 34));
+      expect(cat.activity, isA<Fall>());
+      expect(cat.x, x);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('her screen going away mid-drag puts her on the floor and the drag still ends', (tester) async {
+      final relocated = ChangeNotifier();
+      addTearDown(relocated.dispose);
+      final cat = Cat(random: ScriptedRandom());
+      await pumpStage(tester, cat: cat, relocated: relocated);
+      await tester.pump(const Duration(milliseconds: 100));
+      final gesture = await pickUp(tester);
+      expect(cat.activity, isA<Held>());
+      final before = fetches;
+      relocated.notifyListeners();
+      await tester.pump(const Duration(milliseconds: 34));
+      expect(cat.activity, isA<Rest>());
+      expect(cat.height, 0);
+      expect(fetches, greaterThan(before));
+      await gesture.moveBy(const Offset(0, -10));
+      await tester.pump(const Duration(milliseconds: 34));
+      expect(cat.activity, isA<Rest>());
+      expect(interactive.last, isTrue);
+      await gesture.up();
+      await gesture.moveTo(const Offset(10, 10));
+      await tester.pump(const Duration(milliseconds: 34));
+      expect(interactive.last, isFalse);
+      await gesture.removePointer();
       await tester.pumpWidget(const SizedBox());
     });
   });

@@ -69,7 +69,7 @@
     - `Screen get current`
     - `Future<void> start()` — loads the saved screen, `current = pickHome(...)`, calls `moveOverlay(current.workArea)`. No save.
     - `ScreenHop? release()` — reads `cursor()`; if `screenAt` gives a screen other than `current` (compare by `bounds`), sets `current`, calls `moveOverlay`, saves `SavedScreen(name, bounds)` (fire and forget), returns the hop with `cursor - workArea.topLeft` clamped into the work area. Otherwise `null`.
-    - `void displaysChanged()` — re-reads `screens()`. If no screen has `current.bounds` and `current.name`: `current = pickHome(screens, null)` (primary), `moveOverlay`, `notifyListeners()`, no save. If the matching screen differs from `current` in `workArea`, `bounds` or `scale`: replace `current`, `moveOverlay`, `notifyListeners()`. Otherwise nothing. An empty list is ignored.
+    - `void displaysChanged()` — re-reads `screens()` and looks for her screen by name + bounds, then by name alone, then by bounds alone (so a resolution change on her monitor is a change, not an unplug). If none matches: `current = pickHome(screens, null)` (primary), `moveOverlay`, `notifyListeners()`, no save. If the matching screen differs from `current` in `workArea`, `bounds` or `scale`: replace `current`, `moveOverlay`, `notifyListeners()`. Otherwise nothing. An empty list is ignored.
 
 - [ ] **Step 1: Write the failing tests** with fake `screens`, `cursor`, a recording `moveOverlay` and an in-memory `ScreenStore`:
   - `start picks the saved screen and moves the overlay there` (saved = dell → `moved == [dell.workArea]`, nothing saved).
@@ -79,6 +79,7 @@
   - `release outside every screen does nothing`.
   - `her screen unplugged moves her to the primary without saving` → one notification, `moved.last == laptop.workArea`, store unchanged.
   - `her screen's work area changed refits and notifies`.
+  - `her screen's resolution changed (same name, new bounds) refits instead of moving to the primary`.
   - `a signal that changes nothing about her screen is ignored` (other screen added, same dell) → no notification, no move.
 - [ ] **Step 2: Run** `flutter test test/desktop/screen_keeper_test.dart` — expected FAIL.
 - [ ] **Step 3: Implement** `screen_keeper.dart`.
@@ -156,7 +157,7 @@
 - [ ] **Step 2: macOS:** observe `NSApplication.didChangeScreenParametersNotification` in `awakeFromNib` and call `channel.invokeMethod("displaysChanged", arguments: nil)`.
 - [ ] **Step 3: Dart wiring in `main.dart`:** build `ScreenKeeper` with `screens` from `native.DisplayManager.instance.getAll()` mapped to `Screen` (`name ?? ''`, `bounds` from `position`/`size`, `workArea.toRect()`, `scaleFactor`, `isPrimary`), `cursor` from `getCursorPosition().toOffset()`, `moveOverlay: overlay.moveTo`, `store: PrefsScreenStore()`; `await keeper.start()` before `runApp`; `MethodChannel('desktop_cat/windows').setMethodCallHandler` routes `displaysChanged` to `keeper.displaysChanged()`; pass `onRelease: keeper.release`, `relocated: keeper` to `CatStage`; `fetchDesktopWindows` without arguments. Without an overlay (`attach` returned null) skip the keeper and pass `onRelease: null`.
 - [ ] **Step 4: Run** `flutter test`, `flutter analyze`, `flutter build macos --release` — pass. Launch the build on the Mac: she appears, walks, climbs a window, a drag and release on the same screen behave as before.
-- [ ] **Step 5: Windows CI:** push the branch and run `gh workflow run windows.yml --ref multi-monitor`; the existing smoke test (single monitor: click, drag over the taskbar, release) must pass.
+- [ ] **Step 5: Windows build check:** do not push; the controller pushes the branch and runs `gh workflow run windows.yml --ref multi-monitor` after review. Make sure the C++ compiles by reading it carefully against `flutter_window.h` (no Windows toolchain locally).
 - [ ] **Step 6: Commit** `git commit -m "Move the cat between monitors"`
 
 ### Task 6: Docs and version

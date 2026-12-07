@@ -103,7 +103,7 @@
 | [lib/cat/cat_painter.dart](../lib/cat/cat_painter.dart) | рисует кадр спрайта (×3 логической сетки, со сглаживанием, зеркально, когда кот смотрит вправо), сердечки и «z-z-z» над головой (обе стороны, когда кошечка смотрит вправо) |
 | [macos/Runner/MainFlutterWindow.swift](../macos/Runner/MainFlutterWindow.swift) | macOS: канал `desktop_cat/windows`, отдаёт список окон через `CGWindowListCopyWindowInfo` |
 | [windows/runner/window_list.cpp](../windows/runner/window_list.cpp), [window_list.h](../windows/runner/window_list.h) | Windows: собирает список окон через `EnumWindows` и DWM, канал `desktop_cat/windows` подключён в `flutter_window.cpp` |
-| [lib/cat/cat_stage.dart](../lib/cat/cat_stage.dart) | таймер кадров (30 к/с в движении, 8 к/с в покое, 20 к/с в покое во время снегопада), слои снега (внизу, свой RepaintBoundary) и ёлки под кошечкой, курсор, жесты, переключение сквозных кликов, пауза, пока кот спрятан |
+| [lib/cat/cat_stage.dart](../lib/cat/cat_stage.dart) | таймер кадров (30 к/с в движении, 8 к/с в покое, 20 к/с в покое во время снегопада), слои снега (внизу, свой RepaintBoundary) и ёлки под кошечкой, курсор, жесты, переключение сквозных кликов, пауза, пока кот спрятан; у каждого слоя свой ключ, иначе появление или исчезновение снега, ёлки, мышки или облачка посреди перетаскивания пересоздаёт жест, и кошечка застревает в руке, а оверлей ловит все клики |
 | `desktop-cat-art/cat.blend` | Blender-сцены: `Sit` (сидячая кошечка, материалы шерсти, мордочки и контура, свет) и `Mouse` (игрушечная мышка) |
 | `desktop-cat-art/rig.py` | строит стоящую кошечку со скелетом (лапы на IK) из материалов сидячей и даёт помощники поз |
 | `desktop-cat-art/sit.py` | ставит сидячую модель в кадр и двигает хвост, глаза, голову и дыхание |

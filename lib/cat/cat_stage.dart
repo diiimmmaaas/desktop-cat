@@ -194,6 +194,7 @@ class _CatStageState extends State<CatStage> {
     final bauble = widget.sprites.bauble;
     if (model == null || tree == null || bauble == null) return null;
     return Positioned.fromRect(
+      key: const ValueKey('tree'),
       rect: model.rect(_area),
       child: IgnorePointer(
         child: CustomPaint(
@@ -226,6 +227,7 @@ class _CatStageState extends State<CatStage> {
         children: [
           if (_cat.snow case final snow?)
             Positioned.fill(
+              key: const ValueKey('snow'),
               child: IgnorePointer(
                 child: RepaintBoundary(
                   child: CustomPaint(painter: SnowPainter(snow, repaint: _snowTick)),
@@ -235,6 +237,7 @@ class _CatStageState extends State<CatStage> {
           ?_treeLayer(),
           if (_cat.mouse case final mouse?)
             Positioned.fromRect(
+              key: const ValueKey('mouse'),
               rect: mouse.rect(_area),
               child: MouseRegion(
                 cursor: SystemMouseCursors.click,
@@ -248,6 +251,7 @@ class _CatStageState extends State<CatStage> {
               ),
             ),
           Positioned.fromRect(
+            key: const ValueKey('cat'),
             rect: catFrameRect(
               x: _cat.x,
               height: _cat.height,
@@ -262,6 +266,7 @@ class _CatStageState extends State<CatStage> {
           ),
           if (_cat.speech case final speech?)
             Positioned.fill(
+              key: const ValueKey('speech'),
               child: IgnorePointer(
                 child: CustomSingleChildLayout(
                   delegate: _BubbleLayout(_cat.hitRect(_area)),
@@ -270,6 +275,7 @@ class _CatStageState extends State<CatStage> {
               ),
             ),
           Positioned.fromRect(
+            key: const ValueKey('grab'),
             rect: _cat.hitRect(_area),
             child: MouseRegion(
               cursor: SystemMouseCursors.grab,

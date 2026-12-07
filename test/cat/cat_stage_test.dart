@@ -4,6 +4,7 @@ import 'package:desktop_cat/cat/cat_painter.dart';
 import 'package:desktop_cat/cat/christmas_tree.dart';
 import 'package:desktop_cat/cat/snow_painter.dart';
 import 'package:desktop_cat/cat/snowfall.dart';
+import 'package:desktop_cat/cat/toy_mouse.dart';
 import 'package:desktop_cat/cat/tree_painter.dart';
 import 'package:desktop_cat/cat/cat_world.dart';
 
@@ -264,6 +265,51 @@ void main() {
     expect(snowPaint(), findsNothing);
     expect(treePaint(), findsNothing);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  group('a drag survives layers coming and going', () {
+    Future<void> carryUp(WidgetTester tester, Cat cat, {void Function()? midway}) async {
+      final start = tester.getRect(catPaint()).center;
+      final gesture = await tester.startGesture(start, kind: PointerDeviceKind.mouse);
+      for (var i = 0; i < 6; i++) {
+        await gesture.moveBy(const Offset(0, -10));
+        await tester.pump(const Duration(milliseconds: 34));
+        if (i == 2) midway?.call();
+      }
+      expect(cat.activity, isA<Held>());
+      expect(cat.height, greaterThan(40));
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 34));
+      expect(cat.activity, isA<Fall>());
+    }
+
+    testWidgets('picking her up while she talks', (tester) async {
+      final cat = Cat(random: ScriptedRandom());
+      await pumpStage(tester, cat: cat);
+      cat.startActivity(Talk('Мяу', 5));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Мяу'), findsOneWidget);
+      await carryUp(tester, cat);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('snow starting while she is carried', (tester) async {
+      theme.value = CatTheme.newYear;
+      final cat = Cat(random: ScriptedRandom());
+      await pumpStage(tester, cat: cat);
+      await tester.pump(const Duration(milliseconds: 100));
+      await carryUp(tester, cat, midway: () => cat.snow = Snowfall(random: Random(1), seconds: 100));
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('the toy mouse leaving while she is carried', (tester) async {
+      final cat = Cat(random: ScriptedRandom());
+      await pumpStage(tester, cat: cat);
+      cat.mouse = ToyMouse(x: 700, direction: 1, random: ScriptedRandom());
+      await tester.pump(const Duration(milliseconds: 100));
+      await carryUp(tester, cat, midway: () => cat.mouse = null);
+      await tester.pumpWidget(const SizedBox());
+    });
   });
 }
 

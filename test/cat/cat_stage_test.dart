@@ -345,6 +345,27 @@ void main() {
       expect(cat.x, 1000);
       expect(tester.getRect(catPaint()), catFrameRect(x: cat.x, height: cat.height, area: hop.area));
       expect(fetches, greaterThan(before));
+      await gesture.moveTo(const Offset(10, 10));
+      await tester.pump(const Duration(milliseconds: 34));
+      expect(interactive.last, isFalse);
+      await gesture.removePointer();
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('a failing release drops her where she is and the drag ends', (tester) async {
+      final cat = Cat(random: ScriptedRandom());
+      await pumpStage(tester, cat: cat, onRelease: () => throw StateError('release'));
+      await tester.pump(const Duration(milliseconds: 100));
+      final gesture = await pickUp(tester);
+      final x = cat.x;
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 34));
+      expect(cat.activity, isA<Fall>());
+      expect(cat.x, x);
+      await gesture.moveTo(const Offset(10, 10));
+      await tester.pump(const Duration(milliseconds: 34));
+      expect(interactive.last, isFalse);
+      await gesture.removePointer();
       await tester.pumpWidget(const SizedBox());
     });
 

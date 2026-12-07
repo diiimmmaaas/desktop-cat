@@ -252,6 +252,14 @@ class _CatStageState extends State<CatStage> {
     );
   }
 
+  ScreenHop? _release() {
+    try {
+      return widget.onRelease?.call();
+    } on Object {
+      return null;
+    }
+  }
+
   void _act(VoidCallback action) {
     _touched();
     setState(action);
@@ -338,7 +346,7 @@ class _CatStageState extends State<CatStage> {
                 onPanUpdate: (details) => _act(() => _cat.drag(details.delta, _area)),
                 onPanEnd: (_) => _act(() {
                   _dragging = false;
-                  final hop = widget.onRelease?.call();
+                  final hop = _release();
                   if (hop == null) {
                     _cat.drop();
                   } else {

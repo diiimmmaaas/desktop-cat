@@ -142,6 +142,8 @@ jobs:
           }
           [Win]::SetCursorPos($catX, 755) | Out-Null
           Start-Sleep -Milliseconds 300
+          if ((ExStyle) -band 0x20) { throw 'the drag did not pick the cat up' }
+          Write-Host ('carrying the cat over the taskbar: ' + [Win]::Describe($overlay))
           [Win]::mouse_event(0x4, 0, 0, 0, [UIntPtr]::Zero)
           [Win]::SetCursorPos(900, 100) | Out-Null
           Start-Sleep 2
